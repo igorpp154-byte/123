@@ -969,7 +969,8 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
       : 0;
   const netLawnArea = Math.max(0, grossLawnArea - overlapArea);
 
-  // Generate schematic sprinkler head placement for lawn shapes
+  // --- Head-to-head sprinkler placement & strict house avoidance ---
+  const houses = obstacles.filter(isHouseObstacle);
   const sprinklers: SprinklerHead[] = [];
   let headIdx = 1;
 
@@ -980,9 +981,400 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
         distance(pt, { x: t.cx, y: t.cy }) < Math.min(0.65, t.radius * 0.25)
     );
 
+  // Precompute sampled edges for each house once for exact ray-casting
+  const houseGeoms = houses.map((house) => {
+    if (house.kind === 'circle') {
+      return { shape: house, isCircle: true as const, edges: [] as [Point, Point][] };
+    }
+    const pts =
+      house.kind === 'rect'
+        ? rectToPoints(house)
+        : house.kind === 'polygon'
+          ? polygonToSampledPoints(house, 10)
+          : [];
+    const edges: [Point, Point][] = [];
+    for (let i = 0; i < pts.length; i++) {
+      edges.push([pts[i], pts[(i + 1) % pts.length]]);
+    }
+    return { shape: house, isCircle: false as const, edges };
+  });
+
+  const RAY_START_EPS = 0.08;
+  const HOUSE_HIT_EPS = 1e-4;
+
+  // Exact ray distance to nearest house (Infinity if ray clears all houses up to maxDist)
+  const rayDistanceToHouse = (
+    origin: Point,
+    angleRad: number,
+    maxDist: number
+  ): number => {
+    const dx = Math.cos(angleRad);
+    const dy = Math.sin(angleRad);
+    let nearest = Infinity;
+
+    for (const hg of houseGeoms) {
+      if (hg.isCircle && hg.shape.kind === 'circle') {
+        const fx = origin.x - hg.shape.cx;
+        const fy = origin.y - hg.shape.cy;
+        const r = hg.shape.radius;
+        const b = 2 * (fx * dx + fy * dy);
+        const c = fx * fx + fy * fy - r * r;
+        const disc = b * b - 4 * c;
+        if (disc >= 0) {
+          const sq = Math.sqrt(disc);
+          const t1 = (-b - sq) / 2;
+          const t2 = (-b + sq) / 2;
+          if (t1 >= RAY_START_EPS && t1 <= maxDist + HOUSE_HIT_EPS && t1 < nearest) {
+            nearest = t1;
+          } else if (t1 < RAY_START_EPS && t2 > RAY_START_EPS) {
+            // Origin sits on/inside circle; check midpoint slightly forward
+            const probe: Point = {
+              x: origin.x + dx * Math.min(RAY_START_EPS + 0.05, t2 * 0.5),
+              y: origin.y + dy * Math.min(RAY_START_EPS + 0.05, t2 * 0.5),
+            };
+            if (pointInShape(probe, hg.shape)) return RAY_START_EPS;
+          }
+        }
+        continue;
+      }
+
+      // Check immediate forward probe in case origin sits directly on a house edge
+      const probe: Point = {
+        x: origin.x + dx * (RAY_START_EPS + 0.03),
+        y: origin.y + dy * (RAY_START_EPS + 0.03),
+      };
+      if (pointInShape(probe, hg.shape)) return RAY_START_EPS;
+
+      for (const [p1, p2] of hg.edges) {
+        const sx = p2.x - p1.x;
+        const sy = p2.y - p1.y;
+        const denom = dx * sy - dy * sx;
+        if (Math.abs(denom) < 1e-9) continue;
+        const qpx = p1.x - origin.x;
+        const qpy = p1.y - origin.y;
+        const t = (qpx * sy - qpy * sx) / denom;
+        const u = (qpx * dy - qpy * dx) / denom;
+        if (
+          t >= RAY_START_EPS &&
+          t <= maxDist + HOUSE_HIT_EPS &&
+          u >= -1e-6 &&
+          u <= 1 + 1e-6 &&
+          t < nearest
+        ) {
+          nearest = t;
+        }
+      }
+    }
+    return nearest;
+  };
+
+  // Clip a candidate sprinkler sector strictly away from all houses so no water hits a house.
+  const clipSectorFromHouses = (
+    origin: Point,
+    desiredStart: number,
+    desiredEnd: number,
+    desiredRadius: number,
+    lawn: LawnShape
+  ): { startAngle: number; endAngle: number; radius: number } | null => {
+    const rawSpan = desiredEnd - desiredStart;
+    const isFull = rawSpan >= 359;
+    const normStart = ((desiredStart % 360) + 360) % 360;
+    const span = isFull ? 360 : Math.min(360, Math.max(0, rawSpan));
+    if (span < 15) return null;
+
+    if (houses.length === 0) {
+      return {
+        startAngle: desiredStart,
+        endAngle: desiredEnd,
+        radius: desiredRadius,
+      };
+    }
+
+    const evaluateAtRadius = (r: number) => {
+      const stepDeg = 2;
+      const numSamples = isFull ? 180 : Math.max(2, Math.floor(span / stepDeg) + 1);
+      const safe: boolean[] = new Array(numSamples);
+      const hitsLawn: boolean[] = new Array(numSamples);
+
+      let anyBlocked = false;
+      for (let i = 0; i < numSamples; i++) {
+        const deg = isFull
+          ? i * stepDeg
+          : normStart + Math.min(span, i * stepDeg);
+        const rad = (deg * Math.PI) / 180;
+        const dHouse = rayDistanceToHouse(origin, rad, r);
+        const isSafe = dHouse > r + HOUSE_HIT_EPS;
+        safe[i] = isSafe;
+        if (!isSafe) anyBlocked = true;
+
+        // Check if this direction points onto the lawn
+        const probeDist = Math.min(r * 0.45, Math.max(0.35, r * 0.2));
+        hitsLawn[i] = pointInShape(
+          {
+            x: origin.x + Math.cos(rad) * probeDist,
+            y: origin.y + Math.sin(rad) * probeDist,
+          },
+          lawn
+        );
+      }
+
+      if (!anyBlocked) {
+        return {
+          startAngle: desiredStart,
+          endAngle: desiredEnd,
+          radius: r,
+          lawnScore: hitsLawn.filter(Boolean).length,
+          arcSpan: span,
+        };
+      }
+
+      // Extract contiguous safe runs (wrapping around 0/360 if full circle)
+      const runs: { startIdx: number; endIdx: number; len: number; lawnScore: number }[] = [];
+      if (isFull) {
+        const firstBlocked = safe.findIndex((ok) => !ok);
+        let i = firstBlocked;
+        for (let visited = 0; visited < numSamples; ) {
+          while (visited < numSamples && !safe[i % numSamples]) {
+            i = (i + 1) % numSamples;
+            visited++;
+          }
+          if (visited >= numSamples) break;
+          const runStart = i;
+          let len = 0;
+          let lawnScore = 0;
+          while (visited < numSamples && safe[i % numSamples]) {
+            if (hitsLawn[i % numSamples]) lawnScore++;
+            len++;
+            i = (i + 1) % numSamples;
+            visited++;
+          }
+          runs.push({ startIdx: runStart, endIdx: (runStart + len - 1) % numSamples, len, lawnScore });
+        }
+      } else {
+        let i = 0;
+        while (i < numSamples) {
+          if (!safe[i]) {
+            i++;
+            continue;
+          }
+          const runStart = i;
+          let len = 0;
+          let lawnScore = 0;
+          while (i < numSamples && safe[i]) {
+            if (hitsLawn[i]) lawnScore++;
+            len++;
+            i++;
+          }
+          runs.push({ startIdx: runStart, endIdx: runStart + len - 1, len, lawnScore });
+        }
+      }
+
+      if (runs.length === 0) return null;
+
+      // Prefer the contiguous safe run that waters the most lawn area, tie-break by wider arc
+      runs.sort((a, b) => {
+        if (b.lawnScore !== a.lawnScore) return b.lawnScore - a.lawnScore;
+        return b.len - a.len;
+      });
+      const best = runs[0];
+      // Trim 1 sample margin only on blocked boundaries so spray never grazes a house wall
+      const startBlocked =
+        isFull || best.startIdx > 0;
+      const endBlocked =
+        isFull || best.endIdx < numSamples - 1;
+      const trimStart = startBlocked ? stepDeg : 0;
+      const trimEnd = endBlocked ? stepDeg : 0;
+
+      const rawStartDeg = isFull
+        ? best.startIdx * stepDeg
+        : normStart + best.startIdx * stepDeg;
+      const rawRunSpan = isFull
+        ? (best.len - 1) * stepDeg
+        : Math.min(span, (best.endIdx - best.startIdx) * stepDeg);
+
+      const finalSpan = rawRunSpan - trimStart - trimEnd;
+      if (finalSpan < 20) return null;
+
+      return {
+        startAngle: roundTo(rawStartDeg + trimStart, 1),
+        endAngle: roundTo(rawStartDeg + trimStart + finalSpan, 1),
+        radius: r,
+        lawnScore: best.lawnScore,
+        arcSpan: finalSpan,
+      };
+    };
+
+    // First try full throw radius; if too narrow/blocked (e.g. tight strip by a house), reduce radius
+    const fullAttempt = evaluateAtRadius(desiredRadius);
+    if (fullAttempt && fullAttempt.arcSpan >= 45) {
+      return {
+        startAngle: fullAttempt.startAngle,
+        endAngle: fullAttempt.endAngle,
+        radius: fullAttempt.radius,
+      };
+    }
+
+    const factors = [0.75, 0.55, 0.4];
+    for (const f of factors) {
+      const rTry = Math.max(1.5, roundTo(desiredRadius * f, 1));
+      if (rTry >= desiredRadius - 0.1) continue;
+      const attempt = evaluateAtRadius(rTry);
+      if (attempt && attempt.arcSpan >= 45) {
+        return {
+          startAngle: attempt.startAngle,
+          endAngle: attempt.endAngle,
+          radius: attempt.radius,
+        };
+      }
+    }
+
+    if (fullAttempt) {
+      return {
+        startAngle: fullAttempt.startAngle,
+        endAngle: fullAttempt.endAngle,
+        radius: fullAttempt.radius,
+      };
+    }
+    return null;
+  };
+
+  interface CandidateHead {
+    x: number;
+    y: number;
+    radius: number;
+    startAngle: number;
+    endAngle: number;
+    kind: 'spray' | 'rotary';
+    lawn: LawnShape;
+    priority: number; // higher kept when deduplicating close heads
+  }
+
+  const pushUniqueHead = (list: CandidateHead[], cand: CandidateHead, minSpacing: number) => {
+    for (let i = 0; i < list.length; i++) {
+      if (distance(list[i], cand) < minSpacing) {
+        if (cand.priority > list[i].priority) {
+          list[i] = cand;
+        }
+        return;
+      }
+    }
+    list.push(cand);
+  };
+
+  // Helper to place boundary heads along any house edge that sits inside or borders a lawn
+  const addHouseEdgeHeadsForLawn = (
+    lawn: LawnShape,
+    radius: number,
+    kind: 'spray' | 'rotary',
+    candidates: CandidateHead[]
+  ) => {
+    for (const hg of houseGeoms) {
+      if (hg.isCircle && hg.shape.kind === 'circle') {
+        const cr = hg.shape.radius;
+        const circum = 2 * Math.PI * cr;
+        const count = Math.max(4, Math.min(16, Math.ceil(circum / Math.max(2.5, radius))));
+        for (let i = 0; i < count; i++) {
+          const ang = (i * 2 * Math.PI) / count;
+          const ox = hg.shape.cx + Math.cos(ang) * (cr + 0.12);
+          const oy = hg.shape.cy + Math.sin(ang) * (cr + 0.12);
+          const pt = { x: ox, y: oy };
+          if (!pointInShape(pt, lawn) || isInsideObstacle(pt)) continue;
+          const deg = (ang * 180) / Math.PI;
+          pushUniqueHead(
+            candidates,
+            {
+              x: roundTo(ox, 2),
+              y: roundTo(oy, 2),
+              radius,
+              startAngle: deg - 90,
+              endAngle: deg + 90,
+              kind,
+              lawn,
+              priority: 2,
+            },
+            Math.max(0.9, radius * 0.35)
+          );
+        }
+        continue;
+      }
+
+      const pts =
+        hg.shape.kind === 'rect'
+          ? rectToPoints(hg.shape)
+          : hg.shape.kind === 'polygon'
+            ? hg.shape.points
+            : [];
+      if (pts.length < 3) continue;
+      const signedH = polygonSignedArea(pts);
+
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[(i - 1 + pts.length) % pts.length];
+        const curr = pts[i];
+        const next = pts[(i + 1) % pts.length];
+
+        // Outer corner offset into lawn along bisector of outward normals
+        const n1 = getOutwardNormal(prev, curr, signedH);
+        const n2 = getOutwardNormal(curr, next, signedH);
+        const bx = n1.x + n2.x;
+        const by = n1.y + n2.y;
+        const blen = Math.hypot(bx, by) || 1;
+        const cornerPt = {
+          x: curr.x + (bx / blen) * 0.14,
+          y: curr.y + (by / blen) * 0.14,
+        };
+        if (pointInShape(cornerPt, lawn) && !isInsideObstacle(cornerPt)) {
+          pushUniqueHead(
+            candidates,
+            {
+              x: roundTo(cornerPt.x, 2),
+              y: roundTo(cornerPt.y, 2),
+              radius,
+              startAngle: 0,
+              endAngle: 360,
+              kind,
+              lawn,
+              priority: 2,
+            },
+            Math.max(0.9, radius * 0.35)
+          );
+        }
+
+        // Subdivide house edges that touch/traverse the lawn
+        const edgeLen = distance(curr, next);
+        if (edgeLen > radius * 0.9) {
+          const steps = Math.min(14, Math.ceil(edgeLen / radius));
+          const out = getOutwardNormal(curr, next, signedH);
+          const outDeg = (Math.atan2(out.y, out.x) * 180) / Math.PI;
+          for (let k = 1; k < steps; k++) {
+            const t = k / steps;
+            const mx = curr.x + (next.x - curr.x) * t + out.x * 0.12;
+            const my = curr.y + (next.y - curr.y) * t + out.y * 0.12;
+            const mpt = { x: mx, y: my };
+            if (!pointInShape(mpt, lawn) || isInsideObstacle(mpt)) continue;
+            pushUniqueHead(
+              candidates,
+              {
+                x: roundTo(mx, 2),
+                y: roundTo(my, 2),
+                radius,
+                startAngle: outDeg - 90,
+                endAngle: outDeg + 90,
+                kind,
+                lawn,
+                priority: 2,
+              },
+              Math.max(0.9, radius * 0.35)
+            );
+          }
+        }
+      }
+    }
+  };
+
   for (const lawn of lawns) {
     const area = shapeArea(lawn);
     if (area < 2) continue;
+    const candidates: CandidateHead[] = [];
 
     if (lawn.kind === 'rect') {
       const w = lawn.width;
@@ -997,8 +1389,9 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
           : Math.min(5.0, Math.max(3.0, minSide * 0.75));
       const kind = isLarge ? 'rotary' : 'spray';
 
-      const cols = Math.min(12, Math.max(2, Math.ceil(w / radius) + 1));
-      const rows = Math.min(12, Math.max(2, Math.ceil(h / radius) + 1));
+      // Ensure strict head-to-head spacing <= radius across both width and height (including middle!)
+      const cols = Math.min(18, Math.max(2, Math.ceil(w / radius) + 1));
+      const rows = Math.min(18, Math.max(2, Math.ceil(h / radius) + 1));
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -1040,50 +1433,67 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
             endAngle = 450;
           }
 
-          sprinklers.push({
-            id: `sp-${headIdx++}`,
+          candidates.push({
             x: roundTo(x, 2),
             y: roundTo(y, 2),
             radius: roundTo(radius, 1),
             startAngle,
             endAngle,
             kind,
+            lawn,
+            priority: onTop || onBottom || onLeft || onRight ? 3 : 1,
           });
         }
       }
+
+      addHouseEdgeHeadsForLawn(lawn, roundTo(radius, 1), kind, candidates);
     } else if (lawn.kind === 'circle') {
       const r = lawn.radius;
       const headRadius = Math.min(14.0, Math.max(3.0, r));
-      sprinklers.push({
-        id: `sp-${headIdx++}`,
-        x: lawn.cx,
-        y: lawn.cy,
-        radius: roundTo(headRadius, 1),
-        startAngle: 0,
-        endAngle: 360,
-        kind: r > 5 ? 'rotary' : 'spray',
-      });
-      if (r > 7.5) {
-        const count = r > 20 ? 10 : 6;
-        const rimRadius = Math.min(14.0, r * 0.6);
-        for (let i = 0; i < count; i++) {
-          const angle = (i * 2 * Math.PI) / count;
-          const hx = lawn.cx + Math.cos(angle) * r;
-          const hy = lawn.cy + Math.sin(angle) * r;
-          if (!isInsideObstacle({ x: hx, y: hy })) {
+      const kind = r > 5 ? 'rotary' : 'spray';
+
+      if (!isInsideObstacle({ x: lawn.cx, y: lawn.cy })) {
+        candidates.push({
+          x: lawn.cx,
+          y: lawn.cy,
+          radius: roundTo(headRadius, 1),
+          startAngle: 0,
+          endAngle: 360,
+          kind,
+          lawn,
+          priority: 3,
+        });
+      }
+
+      // Add concentric interior rings for large circles so radii overlap head-to-head
+      if (r > headRadius * 0.95) {
+        const rings = Math.max(1, Math.ceil(r / headRadius));
+        for (let ring = 1; ring <= rings; ring++) {
+          const ringDist = (ring / rings) * r;
+          const isRim = ring === rings;
+          const circum = 2 * Math.PI * ringDist;
+          const count = Math.max(6, Math.min(20, Math.ceil(circum / headRadius)));
+          for (let i = 0; i < count; i++) {
+            const angle = (i * 2 * Math.PI) / count;
+            const hx = lawn.cx + Math.cos(angle) * ringDist;
+            const hy = lawn.cy + Math.sin(angle) * ringDist;
+            if (isInsideObstacle({ x: hx, y: hy })) continue;
             const deg = (angle * 180) / Math.PI;
-            sprinklers.push({
-              id: `sp-${headIdx++}`,
+            candidates.push({
               x: roundTo(hx, 2),
               y: roundTo(hy, 2),
-              radius: roundTo(rimRadius, 1),
-              startAngle: deg + 90,
-              endAngle: deg + 270,
-              kind: r > 18 ? 'rotary' : 'spray',
+              radius: roundTo(headRadius, 1),
+              startAngle: isRim ? deg + 90 : 0,
+              endAngle: isRim ? deg + 270 : 360,
+              kind,
+              lawn,
+              priority: isRim ? 3 : 1,
             });
           }
         }
       }
+
+      addHouseEdgeHeadsForLawn(lawn, roundTo(headRadius, 1), kind, candidates);
     } else if (lawn.kind === 'polygon' && lawn.points.length >= 3) {
       const sampled = polygonToSampledPoints(lawn, 10);
       const signed = polygonSignedArea(sampled);
@@ -1091,7 +1501,7 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
       const radius = area >= 900 ? 14.0 : area > 120 ? 7.5 : 4.5;
       const kind = area > 120 ? 'rotary' : 'spray';
 
-      // Place heads at vertices and subdivide straight or curved edges
+      // 1) Perimeter heads at vertices and subdivided straight/curved edges (spacing <= radius)
       for (let i = 0; i < pts.length; i++) {
         const prev = pts[(i - 1 + pts.length) % pts.length];
         const curr = pts[i];
@@ -1108,14 +1518,15 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
           }
           if (end <= start) end += 360;
 
-          sprinklers.push({
-            id: `sp-${headIdx++}`,
+          candidates.push({
             x: curr.x,
             y: curr.y,
             radius,
             startAngle: start,
             endAngle: end,
             kind,
+            lawn,
+            priority: 3,
           });
         }
 
@@ -1125,8 +1536,8 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
           ? quadraticArcLength(curr, curveMid, next)
           : distance(curr, next);
 
-        if (edgeLen > radius * 1.15) {
-          const steps = Math.min(12, Math.ceil(edgeLen / radius));
+        if (edgeLen > radius * 1.05) {
+          const steps = Math.min(18, Math.ceil(edgeLen / radius));
           const ctrl = curved ? getQuadraticControlPoint(curr, curveMid, next) : null;
           for (let k = 1; k < steps; k++) {
             const t = k / steps;
@@ -1149,19 +1560,92 @@ export function calculateSiteSummary(shapes: LawnShape[]): SiteSummary {
             const out = getOutwardNormal(tangentStart, tangentEnd, signed);
             const inAngle = (Math.atan2(-out.y, -out.x) * 180) / Math.PI;
             if (!isInsideObstacle({ x: mx, y: my })) {
-              sprinklers.push({
-                id: `sp-${headIdx++}`,
+              candidates.push({
                 x: roundTo(mx, 2),
                 y: roundTo(my, 2),
                 radius,
                 startAngle: inAngle - 90,
                 endAngle: inAngle + 90,
                 kind,
+                lawn,
+                priority: 3,
               });
             }
           }
         }
       }
+
+      // 2) Interior grid heads in the middle of the polygon for full head-to-head overlap
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of sampled) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const bboxW = maxX - minX;
+      const bboxH = maxY - minY;
+      if (bboxW > radius * 1.15 && bboxH > radius * 1.15) {
+        const cols = Math.min(18, Math.max(2, Math.ceil(bboxW / radius)));
+        const rows = Math.min(18, Math.max(2, Math.ceil(bboxH / radius)));
+        const stepX = bboxW / cols;
+        const stepY = bboxH / rows;
+        const minClearFromEdgeHead = radius * 0.42;
+
+        for (let r = 1; r < rows; r++) {
+          for (let c = 1; c < cols; c++) {
+            const gx = minX + c * stepX;
+            const gy = minY + r * stepY;
+            const pt = { x: gx, y: gy };
+            if (!pointInShape(pt, lawn) || isInsideObstacle(pt)) continue;
+            // Skip if another head (perimeter or vertex) already covers this exact spot
+            if (candidates.some((h) => distance(h, pt) < minClearFromEdgeHead)) {
+              continue;
+            }
+            candidates.push({
+              x: roundTo(gx, 2),
+              y: roundTo(gy, 2),
+              radius,
+              startAngle: 0,
+              endAngle: 360,
+              kind,
+              lawn,
+              priority: 1,
+            });
+          }
+        }
+      }
+
+      // 3) Heads along any house walls bordering or cutting through this polygon lawn
+      addHouseEdgeHeadsForLawn(lawn, radius, kind, candidates);
+    }
+
+    // Clip every candidate head's sector strictly away from houses and push final heads
+    for (const cand of candidates) {
+      // Deduplicate against already placed heads on earlier overlapping lawns
+      if (sprinklers.some((existing) => distance(existing, cand) < 0.45)) {
+        continue;
+      }
+      const clipped = clipSectorFromHouses(
+        { x: cand.x, y: cand.y },
+        cand.startAngle,
+        cand.endAngle,
+        cand.radius,
+        cand.lawn
+      );
+      if (!clipped) continue;
+      sprinklers.push({
+        id: `sp-${headIdx++}`,
+        x: cand.x,
+        y: cand.y,
+        radius: clipped.radius,
+        startAngle: clipped.startAngle,
+        endAngle: clipped.endAngle,
+        kind: cand.kind,
+      });
     }
   }
 
