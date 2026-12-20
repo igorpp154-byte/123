@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { LawnPlanner } from './components/LawnPlanner';
+import { PrivacyPolicyModal } from './components/PrivacyPolicyModal';
 import { QuoteSection } from './components/QuoteSection';
 import { VideoTutorialModal } from './components/VideoTutorialModal';
 import { LawnShape } from './types/planner';
@@ -50,6 +51,7 @@ export default function App() {
     initial.fieldSize
   );
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -97,10 +99,11 @@ export default function App() {
           shapes={shapes}
           fieldSize={fieldSize}
           summary={summary}
+          onOpenPrivacyPolicy={() => setPrivacyOpen(true)}
         />
       </main>
 
-      <Footer />
+      <Footer onOpenPrivacyPolicy={() => setPrivacyOpen(true)} />
 
       <VideoTutorialModal
         isOpen={tutorialOpen}
@@ -109,6 +112,11 @@ export default function App() {
           setTutorialOpen(false);
           scrollToSection('planner');
         }}
+      />
+
+      <PrivacyPolicyModal
+        isOpen={privacyOpen}
+        onClose={() => setPrivacyOpen(false)}
       />
     </div>
   );

@@ -16,12 +16,14 @@ interface QuoteSectionProps {
   shapes: LawnShape[];
   fieldSize: { width: number; height: number };
   summary: SiteSummary;
+  onOpenPrivacyPolicy: () => void;
 }
 
 export function QuoteSection({
   shapes,
   fieldSize,
   summary,
+  onOpenPrivacyPolicy,
 }: QuoteSectionProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -393,6 +395,17 @@ export function QuoteSection({
                     Бесплатный расчёт по вашему эскизу за 1 рабочий день
                   </span>
                 </div>
+                <p className="text-xs text-[#57665E]">
+                  Отправляя заявку, вы соглашаетесь с{' '}
+                  <button
+                    type="button"
+                    onClick={onOpenPrivacyPolicy}
+                    className="text-[#15803D] hover:underline underline-offset-2 cursor-pointer"
+                  >
+                    политикой конфиденциальности
+                  </button>
+                  .
+                </p>
               </form>
             )}
           </div>
