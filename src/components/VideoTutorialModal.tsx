@@ -15,6 +15,7 @@ import {
   TUTORIAL_CHAPTERS,
   type TutorialChapterDef,
 } from '../data/tutorialScript';
+import { loadStaticAudioManifest } from '../utils/staticAudioManifest';
 import {
   buildTreeCanopyPath,
   formatArea,
@@ -249,6 +250,24 @@ export function VideoTutorialModal({
 
       setLoadingKeys((prev) => ({ ...prev, [key]: true }));
       const req = (async () => {
+        const manifest = await loadStaticAudioManifest();
+        const staticEntry = manifest?.tutorial?.[key];
+        if (staticEntry) {
+          const loaded: LoadedTrack = {
+            chapterId: staticEntry.chapterId,
+            voice: targetVoice,
+            durationSec: staticEntry.durationSec,
+            cues: staticEntry.cues,
+            blobUrl: staticEntry.file,
+          };
+          setTracks((prev) => {
+            const next = { ...prev, [key]: loaded };
+            tracksRef.current = next;
+            return next;
+          });
+          return loaded;
+        }
+
         const res = await fetch('/api/tutorial-chapter', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -311,7 +330,9 @@ export function VideoTutorialModal({
     return () => {
       stopAudioElement();
       Object.values(tracksRef.current).forEach((t) => {
-        URL.revokeObjectURL(t.blobUrl);
+        if (t.blobUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(t.blobUrl);
+        }
       });
     };
   }, [stopAudioElement]);

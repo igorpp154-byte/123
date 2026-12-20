@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QUOTE_VIDEO_CHAPTERS } from '../data/quoteVideoScript';
 import type { TutorialChapterDef } from '../data/tutorialScript';
 import type { SiteSummary } from '../types/planner';
+import { loadStaticAudioManifest } from '../utils/staticAudioManifest';
 
 interface QuoteVideoSectionProps {
   summary: SiteSummary;
@@ -194,6 +195,23 @@ export function QuoteVideoSection({
 
     setLoadingMap((prev) => ({ ...prev, [targetId]: true }));
     const req = (async () => {
+      const manifest = await loadStaticAudioManifest();
+      const staticEntry = manifest?.quote?.[String(targetId)];
+      if (staticEntry) {
+        const loaded: LoadedTrack = {
+          chapterId: staticEntry.chapterId,
+          durationSec: staticEntry.durationSec,
+          cues: staticEntry.cues,
+          blobUrl: staticEntry.file,
+        };
+        setTracks((prev) => {
+          const next = { ...prev, [targetId]: loaded };
+          tracksRef.current = next;
+          return next;
+        });
+        return loaded;
+      }
+
       const res = await fetch('/api/quote-video-chapter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -248,7 +266,9 @@ export function QuoteVideoSection({
     return () => {
       stopAudioElement();
       Object.values(tracksRef.current).forEach((t) => {
-        URL.revokeObjectURL(t.blobUrl);
+        if (t.blobUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(t.blobUrl);
+        }
       });
     };
   }, [stopAudioElement]);

@@ -131,6 +131,13 @@ function main() {
   fs.mkdirSync(docsDir, { recursive: true });
   fs.writeFileSync(path.join(docsDir, 'index.html'), outHtml, 'utf8');
 
+  const publicAudioDir = path.join(ROOT_DIR, 'public/audio');
+  if (fs.existsSync(publicAudioDir)) {
+    fs.cpSync(publicAudioDir, path.join(OUT_DIR, 'audio'), { recursive: true, force: true });
+    fs.cpSync(publicAudioDir, path.join(docsDir, 'audio'), { recursive: true, force: true });
+    console.log('Copied static MP3 audio tracks to exports/audio and docs/audio');
+  }
+
   const sizeMb = (fs.statSync(OUT_FILE).size / (1024 * 1024)).toFixed(2);
   console.log(`Exported standalone Tilda HTML: ${OUT_FILE} (${sizeMb} MB)`);
   console.log(`Updated GitHub Pages copy: ${path.join(docsDir, 'index.html')} (${sizeMb} MB)`);

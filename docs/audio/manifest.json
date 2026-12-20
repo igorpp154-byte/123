@@ -1,0 +1,398 @@
+{
+  "tutorial": {
+    "0:Charon": {
+      "chapterId": 0,
+      "voice": "Charon",
+      "durationSec": 14.545,
+      "cues": [
+        {
+          "id": "c0_field",
+          "startSec": 0,
+          "endSec": 4.78,
+          "subtitle": "Задайте размер поля до 100 × 100 м в панели внизу слева."
+        },
+        {
+          "id": "c0_tool",
+          "startSec": 4.78,
+          "endSec": 8.875,
+          "subtitle": "Выберите инструмент «Прямоугольник» на верхней панели."
+        },
+        {
+          "id": "c0_draw",
+          "startSec": 8.875,
+          "endSec": 14.545,
+          "subtitle": "Растяните контур газона — площадь и размеры в метрах проставятся автоматически."
+        }
+      ],
+      "file": "./audio/ch-0-Charon-v3.mp3"
+    },
+    "0:Kore": {
+      "chapterId": 0,
+      "voice": "Kore",
+      "durationSec": 15.425,
+      "cues": [
+        {
+          "id": "c0_field",
+          "startSec": 0,
+          "endSec": 4.92,
+          "subtitle": "Задайте размер поля до 100 × 100 м в панели внизу слева."
+        },
+        {
+          "id": "c0_tool",
+          "startSec": 4.92,
+          "endSec": 9.315,
+          "subtitle": "Выберите инструмент «Прямоугольник» на верхней панели."
+        },
+        {
+          "id": "c0_draw",
+          "startSec": 9.315,
+          "endSec": 15.425,
+          "subtitle": "Растяните контур газона — площадь и размеры в метрах проставятся автоматически."
+        }
+      ],
+      "file": "./audio/ch-0-Kore-v3.mp3"
+    },
+    "1:Charon": {
+      "chapterId": 1,
+      "voice": "Charon",
+      "durationSec": 15.24,
+      "cues": [
+        {
+          "id": "c1_house",
+          "startSec": 0,
+          "endSec": 5.235,
+          "subtitle": "Инструментом «Дом» отметьте постройку — её площадь исключится из полива."
+        },
+        {
+          "id": "c1_corners",
+          "startSec": 5.235,
+          "endSec": 10.955,
+          "subtitle": "Кликните ЛКМ по границе газона, чтобы добавить дополнительные углы."
+        },
+        {
+          "id": "c1_wrap",
+          "startSec": 10.955,
+          "endSec": 15.24,
+          "subtitle": "Перетяните угол внутрь и обогните контур дома."
+        }
+      ],
+      "file": "./audio/ch-1-Charon-v3.mp3"
+    },
+    "1:Kore": {
+      "chapterId": 1,
+      "voice": "Kore",
+      "durationSec": 15.135,
+      "cues": [
+        {
+          "id": "c1_house",
+          "startSec": 0,
+          "endSec": 5.13,
+          "subtitle": "Инструментом «Дом» отметьте постройку — её площадь исключится из полива."
+        },
+        {
+          "id": "c1_corners",
+          "startSec": 5.13,
+          "endSec": 10.8,
+          "subtitle": "Кликните ЛКМ по границе газона, чтобы добавить дополнительные углы."
+        },
+        {
+          "id": "c1_wrap",
+          "startSec": 10.8,
+          "endSec": 15.135,
+          "subtitle": "Перетяните угол внутрь и обогните контур дома."
+        }
+      ],
+      "file": "./audio/ch-1-Kore-v3.mp3"
+    },
+    "2:Charon": {
+      "chapterId": 2,
+      "voice": "Charon",
+      "durationSec": 14.365,
+      "cues": [
+        {
+          "id": "c2_path",
+          "startSec": 0,
+          "endSec": 5.27,
+          "subtitle": "Инструментом «Дорожка» расставьте точки и замкните контур."
+        },
+        {
+          "id": "c2_hover",
+          "startSec": 5.27,
+          "endSec": 9.745,
+          "subtitle": "Наведите курсор на прямую границу дорожки или газона."
+        },
+        {
+          "id": "c2_curve",
+          "startSec": 9.745,
+          "endSec": 14.365,
+          "subtitle": "Потяните правой кнопкой мыши (ПКМ), чтобы изогнуть край в плавную дугу."
+        }
+      ],
+      "file": "./audio/ch-2-Charon-v3.mp3"
+    },
+    "2:Kore": {
+      "chapterId": 2,
+      "voice": "Kore",
+      "durationSec": 14.68,
+      "cues": [
+        {
+          "id": "c2_path",
+          "startSec": 0,
+          "endSec": 5.775,
+          "subtitle": "Инструментом «Дорожка» расставьте точки и замкните контур."
+        },
+        {
+          "id": "c2_hover",
+          "startSec": 5.775,
+          "endSec": 9.795,
+          "subtitle": "Наведите курсор на прямую границу дорожки или газона."
+        },
+        {
+          "id": "c2_curve",
+          "startSec": 9.795,
+          "endSec": 14.68,
+          "subtitle": "Потяните правой кнопкой мыши (ПКМ), чтобы изогнуть край в плавную дугу."
+        }
+      ],
+      "file": "./audio/ch-2-Kore-v3.mp3"
+    },
+    "3:Charon": {
+      "chapterId": 3,
+      "voice": "Charon",
+      "durationSec": 15.11,
+      "cues": [
+        {
+          "id": "c3_place",
+          "startSec": 0,
+          "endSec": 4.71,
+          "subtitle": "Выберите «Дерево» и кликните по участку, чтобы поставить эскиз кроны."
+        },
+        {
+          "id": "c3_drag",
+          "startSec": 4.71,
+          "endSec": 9.85,
+          "subtitle": "Потяните за точку на окружности для изменения диаметра кроны."
+        },
+        {
+          "id": "c3_percent",
+          "startSec": 9.85,
+          "endSec": 15.11,
+          "subtitle": "Или задайте точный масштаб кроны в процентах в панели справа."
+        }
+      ],
+      "file": "./audio/ch-3-Charon-v3.mp3"
+    },
+    "3:Kore": {
+      "chapterId": 3,
+      "voice": "Kore",
+      "durationSec": 16.745,
+      "cues": [
+        {
+          "id": "c3_place",
+          "startSec": 0,
+          "endSec": 4.89,
+          "subtitle": "Выберите «Дерево» и кликните по участку, чтобы поставить эскиз кроны."
+        },
+        {
+          "id": "c3_drag",
+          "startSec": 4.89,
+          "endSec": 10.62,
+          "subtitle": "Потяните за точку на окружности для изменения диаметра кроны."
+        },
+        {
+          "id": "c3_percent",
+          "startSec": 10.62,
+          "endSec": 16.745,
+          "subtitle": "Или задайте точный масштаб кроны в процентах в панели справа."
+        }
+      ],
+      "file": "./audio/ch-3-Kore-v3.mp3"
+    },
+    "4:Charon": {
+      "chapterId": 4,
+      "voice": "Charon",
+      "durationSec": 17.185,
+      "cues": [
+        {
+          "id": "c4_rename",
+          "startSec": 0,
+          "endSec": 6.005,
+          "subtitle": "Дважды кликните по названию (или нажмите F2), чтобы переименовать объект."
+        },
+        {
+          "id": "c4_table",
+          "startSec": 6.005,
+          "endSec": 12.37,
+          "subtitle": "В таблице «Стороны контура» справа введите точную длину нужной стороны."
+        },
+        {
+          "id": "c4_apply",
+          "startSec": 12.37,
+          "endSec": 17.185,
+          "subtitle": "Нажмите Enter — чертёж и площадь полива пересчитаются автоматически."
+        }
+      ],
+      "file": "./audio/ch-4-Charon-v3.mp3"
+    },
+    "4:Kore": {
+      "chapterId": 4,
+      "voice": "Kore",
+      "durationSec": 18.765,
+      "cues": [
+        {
+          "id": "c4_rename",
+          "startSec": 0,
+          "endSec": 6.605,
+          "subtitle": "Дважды кликните по названию (или нажмите F2), чтобы переименовать объект."
+        },
+        {
+          "id": "c4_table",
+          "startSec": 6.605,
+          "endSec": 13.675,
+          "subtitle": "В таблице «Стороны контура» справа введите точную длину нужной стороны."
+        },
+        {
+          "id": "c4_apply",
+          "startSec": 13.675,
+          "endSec": 18.765,
+          "subtitle": "Нажмите Enter — чертёж и площадь полива пересчитаются автоматически."
+        }
+      ],
+      "file": "./audio/ch-4-Kore-v3.mp3"
+    },
+    "5:Charon": {
+      "chapterId": 5,
+      "voice": "Charon",
+      "durationSec": 15.345,
+      "cues": [
+        {
+          "id": "c5_sprinklers",
+          "startSec": 0,
+          "endSec": 6.37,
+          "subtitle": "Включите слой «Полив» — появятся дождеватели, сектора и гидравлика."
+        },
+        {
+          "id": "c5_svg",
+          "startSec": 6.37,
+          "endSec": 10.595,
+          "subtitle": "Готовый план с размерами можно скачать в векторном формате SVG."
+        },
+        {
+          "id": "c5_send",
+          "startSec": 10.595,
+          "endSec": 15.185,
+          "subtitle": "Или нажмите «Отправить чертёж на расчёт» для точной сметы от инженера."
+        }
+      ],
+      "file": "./audio/ch-5-Charon-v3.mp3"
+    },
+    "5:Kore": {
+      "chapterId": 5,
+      "voice": "Kore",
+      "durationSec": 16.35,
+      "cues": [
+        {
+          "id": "c5_sprinklers",
+          "startSec": 0,
+          "endSec": 6.535,
+          "subtitle": "Включите слой «Полив» — появятся дождеватели, сектора и гидравлика."
+        },
+        {
+          "id": "c5_svg",
+          "startSec": 6.535,
+          "endSec": 10.93,
+          "subtitle": "Готовый план с размерами можно скачать в векторном формате SVG."
+        },
+        {
+          "id": "c5_send",
+          "startSec": 10.93,
+          "endSec": 16.19,
+          "subtitle": "Или нажмите «Отправить чертёж на расчёт» для точной сметы от инженера."
+        }
+      ],
+      "file": "./audio/ch-5-Kore-v3.mp3"
+    }
+  },
+  "quote": {
+    "0": {
+      "chapterId": 0,
+      "voice": "Charon",
+      "durationSec": 16.625,
+      "cues": [
+        {
+          "id": "q0_intro",
+          "startSec": 0,
+          "endSec": 7.95,
+          "subtitle": "Здравствуйте! Покажу, как оформить заявку на точный расчёт стоимости автополива."
+        },
+        {
+          "id": "q0_plan",
+          "startSec": 7.95,
+          "endSec": 16.625,
+          "subtitle": "Начертите газон, дом и дорожки в конструкторе выше — чистая площадь посчитается сама."
+        }
+      ],
+      "file": "./audio/quote-ch-0-Charon-v2.mp3"
+    },
+    "1": {
+      "chapterId": 1,
+      "voice": "Charon",
+      "durationSec": 14.635,
+      "cues": [
+        {
+          "id": "q1_attached",
+          "startSec": 0,
+          "endSec": 8.41,
+          "subtitle": "Ваш чертёж, площадь полива, периметр и схема дождевателей прикрепятся автоматически."
+        },
+        {
+          "id": "q1_contacts",
+          "startSec": 8.41,
+          "endSec": 14.635,
+          "subtitle": "Введите ваше имя и контактный телефон для связи с инженером."
+        }
+      ],
+      "file": "./audio/quote-ch-1-Charon-v2.mp3"
+    },
+    "2": {
+      "chapterId": 2,
+      "voice": "Charon",
+      "durationSec": 13.295,
+      "cues": [
+        {
+          "id": "q2_source",
+          "startSec": 0,
+          "endSec": 6.225,
+          "subtitle": "Выберите источник воды: скважина, водопровод или накопительная ёмкость."
+        },
+        {
+          "id": "q2_comment",
+          "startSec": 6.225,
+          "endSec": 13.295,
+          "subtitle": "В комментарии укажите особенности: готовый газон, уклон, деревья или пожелания."
+        }
+      ],
+      "file": "./audio/quote-ch-2-Charon-v2.mp3"
+    },
+    "3": {
+      "chapterId": 3,
+      "voice": "Charon",
+      "durationSec": 14.335,
+      "cues": [
+        {
+          "id": "q3_submit",
+          "startSec": 0,
+          "endSec": 6.035,
+          "subtitle": "Нажмите «Получить расчёт с чертежом», чтобы отправить проект инженеру."
+        },
+        {
+          "id": "q3_result",
+          "startSec": 6.035,
+          "endSec": 14.175,
+          "subtitle": "За 1 рабочий день проверим гидравлику, подберём оборудование и подготовим смету."
+        }
+      ],
+      "file": "./audio/quote-ch-3-Charon-v2.mp3"
+    }
+  }
+}
