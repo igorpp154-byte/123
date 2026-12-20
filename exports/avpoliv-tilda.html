@@ -3220,7 +3220,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	function ReactElement(type, key, props) {
 		var refProp = props.ref;
 		return {
-			$typeof: REACT_ELEMENT_TYPE,
+			$$typeof: REACT_ELEMENT_TYPE,
 			type,
 			key,
 			ref: void 0 !== refProp ? refProp : null,
@@ -3231,7 +3231,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 		return ReactElement(oldElement.type, newKey, oldElement.props);
 	}
 	function isValidElement(object) {
-		return "object" === typeof object && null !== object && object.$typeof === REACT_ELEMENT_TYPE;
+		return "object" === typeof object && null !== object && object.$$typeof === REACT_ELEMENT_TYPE;
 	}
 	function escape(key) {
 		var escaperLookup = {
@@ -3272,7 +3272,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 			case "number":
 				invokeCallback = !0;
 				break;
-			case "object": switch (children.$typeof) {
+			case "object": switch (children.$$typeof) {
 				case REACT_ELEMENT_TYPE:
 				case REACT_PORTAL_TYPE:
 					invokeCallback = !0;
@@ -3280,9 +3280,9 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 				case REACT_LAZY_TYPE: return invokeCallback = children._init, mapIntoArray(invokeCallback(children._payload), array, escapedPrefix, nameSoFar, callback);
 			}
 		}
-		if (invokeCallback) return callback = callback(children), invokeCallback = "" === nameSoFar ? "." + getElementKey(children, 0) : nameSoFar, isArrayImpl(callback) ? (escapedPrefix = "", null != invokeCallback && (escapedPrefix = invokeCallback.replace(userProvidedKeyEscapeRegex, "</body>/") + "/"), mapIntoArray(callback, array, escapedPrefix, "", function(c) {
+		if (invokeCallback) return callback = callback(children), invokeCallback = "" === nameSoFar ? "." + getElementKey(children, 0) : nameSoFar, isArrayImpl(callback) ? (escapedPrefix = "", null != invokeCallback && (escapedPrefix = invokeCallback.replace(userProvidedKeyEscapeRegex, "$&/") + "/"), mapIntoArray(callback, array, escapedPrefix, "", function(c) {
 			return c;
-		})) : null != callback && (isValidElement(callback) && (callback = cloneAndReplaceKey(callback, escapedPrefix + (null == callback.key || children && children.key === callback.key ? "" : ("" + callback.key).replace(userProvidedKeyEscapeRegex, "</body>/") + "/") + invokeCallback)), array.push(callback)), 1;
+		})) : null != callback && (isValidElement(callback) && (callback = cloneAndReplaceKey(callback, escapedPrefix + (null == callback.key || children && children.key === callback.key ? "" : ("" + callback.key).replace(userProvidedKeyEscapeRegex, "$&/") + "/") + invokeCallback)), array.push(callback)), 1;
 		invokeCallback = 0;
 		var nextNamePrefix = "" === nameSoFar ? "." : nameSoFar + ":";
 		if (isArrayImpl(children)) for (var i = 0; i < children.length; i++) nameSoFar = children[i], type = nextNamePrefix + getElementKey(nameSoFar, i), invokeCallback += mapIntoArray(nameSoFar, array, escapedPrefix, type, callback);
@@ -3414,7 +3414,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	};
 	exports.createContext = function(defaultValue) {
 		defaultValue = {
-			$typeof: REACT_CONTEXT_TYPE,
+			$$typeof: REACT_CONTEXT_TYPE,
 			_currentValue: defaultValue,
 			_currentValue2: defaultValue,
 			_threadCount: 0,
@@ -3423,7 +3423,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 		};
 		defaultValue.Provider = defaultValue;
 		defaultValue.Consumer = {
-			$typeof: REACT_CONSUMER_TYPE,
+			$$typeof: REACT_CONSUMER_TYPE,
 			_context: defaultValue
 		};
 		return defaultValue;
@@ -3445,14 +3445,14 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	};
 	exports.forwardRef = function(render) {
 		return {
-			$typeof: REACT_FORWARD_REF_TYPE,
+			$$typeof: REACT_FORWARD_REF_TYPE,
 			render
 		};
 	};
 	exports.isValidElement = isValidElement;
 	exports.lazy = function(ctor) {
 		return {
-			$typeof: REACT_LAZY_TYPE,
+			$$typeof: REACT_LAZY_TYPE,
 			_payload: {
 				_status: -1,
 				_result: ctor
@@ -3462,7 +3462,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	};
 	exports.memo = function(type, compare) {
 		return {
-			$typeof: REACT_MEMO_TYPE,
+			$$typeof: REACT_MEMO_TYPE,
 			type,
 			compare: void 0 === compare ? null : compare
 		};
@@ -3576,7 +3576,7 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	function createPortal$1(children, containerInfo, implementation) {
 		var key = 3 < arguments.length && void 0 !== arguments[3] ? arguments[3] : null;
 		return {
-			$typeof: REACT_PORTAL_TYPE,
+			$$typeof: REACT_PORTAL_TYPE,
 			key: null == key ? null : key === REACT_OPTIMISTIC_KEY ? REACT_OPTIMISTIC_KEY : "" + key,
 			children,
 			containerInfo,
@@ -3591,7 +3591,7 @@ var require_react_dom_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = Internals;
 	exports.browser = function(reason) {
 		return {
-			$typeof: REACT_RECOVERABLE_TYPE,
+			$$typeof: REACT_RECOVERABLE_TYPE,
 			_reason: reason
 		};
 	};
@@ -3929,7 +3929,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	var REACT_CLIENT_REFERENCE = Symbol.for("react.client.reference");
 	function getComponentNameFromType(type) {
 		if (null == type) return null;
-		if ("function" === typeof type) return type.$typeof === REACT_CLIENT_REFERENCE ? null : type.displayName || type.name || null;
+		if ("function" === typeof type) return type.$$typeof === REACT_CLIENT_REFERENCE ? null : type.displayName || type.name || null;
 		if ("string" === typeof type) return type;
 		switch (type) {
 			case REACT_FRAGMENT_TYPE: return "Fragment";
@@ -3940,7 +3940,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			case REACT_ACTIVITY_TYPE: return "Activity";
 			case REACT_VIEW_TRANSITION_TYPE: return "ViewTransition";
 		}
-		if ("object" === typeof type) switch (type.$typeof) {
+		if ("object" === typeof type) switch (type.$$typeof) {
 			case REACT_PORTAL_TYPE: return "Portal";
 			case REACT_CONTEXT_TYPE: return type.displayName || "Context";
 			case REACT_CONSUMER_TYPE: return (type._context.displayName || "Context") + ".Consumer";
@@ -5551,7 +5551,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 				ref: null
 			}, type;
 			default:
-				if ("object" === typeof owner && null !== owner) switch (owner.$typeof) {
+				if ("object" === typeof owner && null !== owner) switch (owner.$$typeof) {
 					case REACT_CONTEXT_TYPE:
 						fiberTag = 10;
 						break a;
@@ -5922,7 +5922,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	var scheduleCallback$2 = Scheduler.unstable_scheduleCallback;
 	var NormalPriority = Scheduler.unstable_NormalPriority;
 	var CacheContext = {
-		$typeof: REACT_CONTEXT_TYPE,
+		$$typeof: REACT_CONTEXT_TYPE,
 		Consumer: null,
 		Provider: null,
 		_currentValue: null,
@@ -6121,7 +6121,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		workInProgress.ref = void 0 !== element ? element : null;
 	}
 	function throwOnInvalidObjectTypeImpl(returnFiber, newChild) {
-		if (newChild.$typeof === REACT_LEGACY_ELEMENT_TYPE) throw Error(formatProdErrorMessage(525));
+		if (newChild.$$typeof === REACT_LEGACY_ELEMENT_TYPE) throw Error(formatProdErrorMessage(525));
 		returnFiber = Object.prototype.toString.call(newChild);
 		throw Error(formatProdErrorMessage(31, "[object Object]" === returnFiber ? "object with keys {" + Object.keys(newChild).join(", ") + "}" : returnFiber));
 	}
@@ -6168,7 +6168,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		function updateElement(returnFiber, current, element, lanes) {
 			var elementType = element.type;
 			if (elementType === REACT_FRAGMENT_TYPE) return returnFiber = updateFragment(returnFiber, current, element.props.children, lanes, element.key), coerceRef(returnFiber, element), returnFiber;
-			if (null !== current && (current.elementType === elementType || "object" === typeof elementType && null !== elementType && elementType.$typeof === REACT_LAZY_TYPE && resolveLazy(elementType) === current.type)) return current = useFiber(current, element.props), coerceRef(current, element), current.return = returnFiber, current;
+			if (null !== current && (current.elementType === elementType || "object" === typeof elementType && null !== elementType && elementType.$$typeof === REACT_LAZY_TYPE && resolveLazy(elementType) === current.type)) return current = useFiber(current, element.props), coerceRef(current, element), current.return = returnFiber, current;
 			current = createFiberFromTypeAndProps(element.type, element.key, element.props, null, returnFiber.mode, lanes);
 			coerceRef(current, element);
 			current.return = returnFiber;
@@ -6189,14 +6189,14 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		function createChild(returnFiber, newChild, lanes) {
 			if ("string" === typeof newChild && "" !== newChild || "number" === typeof newChild || "bigint" === typeof newChild) return newChild = createFiberFromText("" + newChild, returnFiber.mode, lanes), newChild.return = returnFiber, newChild;
 			if ("object" === typeof newChild && null !== newChild) {
-				switch (newChild.$typeof) {
+				switch (newChild.$$typeof) {
 					case REACT_ELEMENT_TYPE: return lanes = createFiberFromTypeAndProps(newChild.type, newChild.key, newChild.props, null, returnFiber.mode, lanes), coerceRef(lanes, newChild), lanes.return = returnFiber, lanes;
 					case REACT_PORTAL_TYPE: return newChild = createFiberFromPortal(newChild, returnFiber.mode, lanes), newChild.return = returnFiber, newChild;
 					case REACT_LAZY_TYPE: return newChild = resolveLazy(newChild), createChild(returnFiber, newChild, lanes);
 				}
 				if (isArrayImpl(newChild) || getIteratorFn(newChild)) return newChild = createFiberFromFragment(newChild, returnFiber.mode, lanes, null), newChild.return = returnFiber, newChild;
 				if ("function" === typeof newChild.then) return createChild(returnFiber, unwrapThenable(newChild), lanes);
-				if (newChild.$typeof === REACT_CONTEXT_TYPE) return createChild(returnFiber, readContextDuringReconciliation(returnFiber, newChild), lanes);
+				if (newChild.$$typeof === REACT_CONTEXT_TYPE) return createChild(returnFiber, readContextDuringReconciliation(returnFiber, newChild), lanes);
 				throwOnInvalidObjectTypeImpl(returnFiber, newChild);
 			}
 			return null;
@@ -6205,14 +6205,14 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			var key = null !== oldFiber ? oldFiber.key : null;
 			if ("string" === typeof newChild && "" !== newChild || "number" === typeof newChild || "bigint" === typeof newChild) return null !== key ? null : updateTextNode(returnFiber, oldFiber, "" + newChild, lanes);
 			if ("object" === typeof newChild && null !== newChild) {
-				switch (newChild.$typeof) {
+				switch (newChild.$$typeof) {
 					case REACT_ELEMENT_TYPE: return newChild.key === key ? updateElement(returnFiber, oldFiber, newChild, lanes) : null;
 					case REACT_PORTAL_TYPE: return newChild.key === key ? updatePortal(returnFiber, oldFiber, newChild, lanes) : null;
 					case REACT_LAZY_TYPE: return newChild = resolveLazy(newChild), updateSlot(returnFiber, oldFiber, newChild, lanes);
 				}
 				if (isArrayImpl(newChild) || getIteratorFn(newChild)) return null !== key ? null : updateFragment(returnFiber, oldFiber, newChild, lanes, null);
 				if ("function" === typeof newChild.then) return updateSlot(returnFiber, oldFiber, unwrapThenable(newChild), lanes);
-				if (newChild.$typeof === REACT_CONTEXT_TYPE) return updateSlot(returnFiber, oldFiber, readContextDuringReconciliation(returnFiber, newChild), lanes);
+				if (newChild.$$typeof === REACT_CONTEXT_TYPE) return updateSlot(returnFiber, oldFiber, readContextDuringReconciliation(returnFiber, newChild), lanes);
 				throwOnInvalidObjectTypeImpl(returnFiber, newChild);
 			}
 			return null;
@@ -6220,14 +6220,14 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		function updateFromMap(existingChildren, returnFiber, newIdx, newChild, lanes) {
 			if ("string" === typeof newChild && "" !== newChild || "number" === typeof newChild || "bigint" === typeof newChild) return existingChildren = existingChildren.get(newIdx) || null, updateTextNode(returnFiber, existingChildren, "" + newChild, lanes);
 			if ("object" === typeof newChild && null !== newChild) {
-				switch (newChild.$typeof) {
+				switch (newChild.$$typeof) {
 					case REACT_ELEMENT_TYPE: return existingChildren = existingChildren.get(null === newChild.key ? newIdx : newChild.key) || null, updateElement(returnFiber, existingChildren, newChild, lanes);
 					case REACT_PORTAL_TYPE: return existingChildren = existingChildren.get(null === newChild.key ? newIdx : newChild.key) || null, updatePortal(returnFiber, existingChildren, newChild, lanes);
 					case REACT_LAZY_TYPE: return newChild = resolveLazy(newChild), updateFromMap(existingChildren, returnFiber, newIdx, newChild, lanes);
 				}
 				if (isArrayImpl(newChild) || getIteratorFn(newChild)) return existingChildren = existingChildren.get(newIdx) || null, updateFragment(returnFiber, existingChildren, newChild, lanes, null);
 				if ("function" === typeof newChild.then) return updateFromMap(existingChildren, returnFiber, newIdx, unwrapThenable(newChild), lanes);
-				if (newChild.$typeof === REACT_CONTEXT_TYPE) return updateFromMap(existingChildren, returnFiber, newIdx, readContextDuringReconciliation(returnFiber, newChild), lanes);
+				if (newChild.$$typeof === REACT_CONTEXT_TYPE) return updateFromMap(existingChildren, returnFiber, newIdx, readContextDuringReconciliation(returnFiber, newChild), lanes);
 				throwOnInvalidObjectTypeImpl(returnFiber, newChild);
 			}
 			return null;
@@ -6290,7 +6290,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		function reconcileChildFibersImpl(returnFiber, currentFirstChild, newChild, lanes) {
 			"object" === typeof newChild && null !== newChild && newChild.type === REACT_FRAGMENT_TYPE && null === newChild.key && void 0 === newChild.props.ref && (newChild = newChild.props.children);
 			if ("object" === typeof newChild && null !== newChild) {
-				switch (newChild.$typeof) {
+				switch (newChild.$$typeof) {
 					case REACT_ELEMENT_TYPE:
 						a: {
 							for (var key = newChild.key; null !== currentFirstChild;) {
@@ -6305,7 +6305,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 											returnFiber = lanes;
 											break a;
 										}
-									} else if (currentFirstChild.elementType === key || "object" === typeof key && null !== key && key.$typeof === REACT_LAZY_TYPE && resolveLazy(key) === currentFirstChild.type) {
+									} else if (currentFirstChild.elementType === key || "object" === typeof key && null !== key && key.$$typeof === REACT_LAZY_TYPE && resolveLazy(key) === currentFirstChild.type) {
 										deleteRemainingChildren(returnFiber, currentFirstChild.sibling);
 										lanes = useFiber(currentFirstChild, newChild.props);
 										coerceRef(lanes, newChild);
@@ -6352,7 +6352,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 					return reconcileChildrenIterator(returnFiber, currentFirstChild, newChild, lanes);
 				}
 				if ("function" === typeof newChild.then) return reconcileChildFibersImpl(returnFiber, currentFirstChild, unwrapThenable(newChild), lanes);
-				if (newChild.$typeof === REACT_CONTEXT_TYPE) return reconcileChildFibersImpl(returnFiber, currentFirstChild, readContextDuringReconciliation(returnFiber, newChild), lanes);
+				if (newChild.$$typeof === REACT_CONTEXT_TYPE) return reconcileChildFibersImpl(returnFiber, currentFirstChild, readContextDuringReconciliation(returnFiber, newChild), lanes);
 				throwOnInvalidObjectTypeImpl(returnFiber, newChild);
 			}
 			return "string" === typeof newChild && "" !== newChild || "number" === typeof newChild || "bigint" === typeof newChild ? (newChild = "" + newChild, null !== currentFirstChild && 6 === currentFirstChild.tag ? (deleteRemainingChildren(returnFiber, currentFirstChild.sibling), lanes = useFiber(currentFirstChild, newChild), lanes.return = returnFiber, returnFiber = lanes) : (deleteRemainingChildren(returnFiber, currentFirstChild), lanes = createFiberFromText(newChild, returnFiber.mode, lanes), lanes.return = returnFiber, returnFiber = lanes), placeSingleChild(returnFiber)) : deleteRemainingChildren(returnFiber, currentFirstChild);
@@ -6783,8 +6783,8 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	function use(usable) {
 		if (null !== usable && "object" === typeof usable) {
 			if ("function" === typeof usable.then) return useThenable(usable);
-			if (usable.$typeof === REACT_RECOVERABLE_TYPE) return;
-			if (usable.$typeof === REACT_CONTEXT_TYPE) return readContext(usable);
+			if (usable.$$typeof === REACT_RECOVERABLE_TYPE) return;
+			if (usable.$$typeof === REACT_CONTEXT_TYPE) return readContext(usable);
 		}
 		throw Error(formatProdErrorMessage(438, String(usable)));
 	}
@@ -8484,16 +8484,16 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 					if ("function" === typeof current) shouldConstruct(current) ? (props = resolveClassComponentProps(current, props), workInProgress.tag = 1, workInProgress = updateClassComponent(null, workInProgress, current, props, renderLanes)) : (workInProgress.tag = 0, workInProgress = updateFunctionComponent(null, workInProgress, current, props, renderLanes));
 					else {
 						if (void 0 !== current && null !== current) {
-							var $typeof = current.$typeof;
-							if ($typeof === REACT_FORWARD_REF_TYPE) {
+							var $$typeof = current.$$typeof;
+							if ($$typeof === REACT_FORWARD_REF_TYPE) {
 								workInProgress.tag = 11;
 								workInProgress = updateForwardRef(null, workInProgress, current, props, renderLanes);
 								break a;
-							} else if ($typeof === REACT_MEMO_TYPE) {
+							} else if ($$typeof === REACT_MEMO_TYPE) {
 								workInProgress.tag = 14;
 								workInProgress = updateMemoComponent(null, workInProgress, current, props, renderLanes);
 								break a;
-							} else if ($typeof === REACT_CONTEXT_TYPE) {
+							} else if ($$typeof === REACT_CONTEXT_TYPE) {
 								workInProgress.tag = 10;
 								workInProgress.type = current;
 								workInProgress = updateContextProvider(null, workInProgress, renderLanes);
@@ -8506,14 +8506,14 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 				}
 				return workInProgress;
 			case 0: return updateFunctionComponent(current, workInProgress, workInProgress.type, workInProgress.pendingProps, renderLanes);
-			case 1: return props = workInProgress.type, $typeof = resolveClassComponentProps(props, workInProgress.pendingProps), updateClassComponent(current, workInProgress, props, $typeof, renderLanes);
+			case 1: return props = workInProgress.type, $$typeof = resolveClassComponentProps(props, workInProgress.pendingProps), updateClassComponent(current, workInProgress, props, $$typeof, renderLanes);
 			case 3:
 				a: {
 					pushHostContainer(workInProgress, workInProgress.stateNode.containerInfo);
 					if (null === current) throw Error(formatProdErrorMessage(387));
 					props = workInProgress.pendingProps;
 					var prevState = workInProgress.memoizedState;
-					$typeof = prevState.element;
+					$$typeof = prevState.element;
 					cloneUpdateQueue(current, workInProgress);
 					processUpdateQueue(workInProgress, props, null, renderLanes);
 					var nextState = workInProgress.memoizedState;
@@ -8529,9 +8529,9 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 					}, workInProgress.updateQueue.baseState = prevState, workInProgress.memoizedState = prevState, workInProgress.flags & 256) {
 						workInProgress = mountHostRootWithoutHydrating(current, workInProgress, props, renderLanes);
 						break a;
-					} else if (props !== $typeof) {
-						$typeof = createCapturedValueAtFiber(Error(formatProdErrorMessage(424)), workInProgress);
-						queueHydrationError($typeof);
+					} else if (props !== $$typeof) {
+						$$typeof = createCapturedValueAtFiber(Error(formatProdErrorMessage(424)), workInProgress);
+						queueHydrationError($$typeof);
 						workInProgress = mountHostRootWithoutHydrating(current, workInProgress, props, renderLanes);
 						break a;
 					} else {
@@ -8552,7 +8552,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 					}
 					else {
 						resetHydrationState();
-						if (props === $typeof) {
+						if (props === $$typeof) {
 							workInProgress = bailoutOnAlreadyFinishedWork(current, workInProgress, renderLanes);
 							break a;
 						}
@@ -8562,19 +8562,19 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 				}
 				return workInProgress;
 			case 26: return markRef(current, workInProgress), null === current ? (renderLanes = getResource(workInProgress.type, null, workInProgress.pendingProps, null)) ? workInProgress.memoizedState = renderLanes : isHydrating || (workInProgress.stateNode = createHoistableInstance(workInProgress.type, workInProgress.pendingProps, rootInstanceStackCursor.current, workInProgress)) : workInProgress.memoizedState = getResource(workInProgress.type, current.memoizedProps, workInProgress.pendingProps, current.memoizedState), null;
-			case 27: return pushHostContext(workInProgress), null === current && isHydrating && (props = workInProgress.stateNode = resolveSingletonInstance(workInProgress.type, workInProgress.pendingProps, rootInstanceStackCursor.current), hydrationParentFiber = workInProgress, rootOrSingletonContext = !0, $typeof = nextHydratableInstance, isSingletonScope(workInProgress.type) ? (previousHydratableOnEnteringScopedSingleton = $typeof, nextHydratableInstance = getNextHydratable(props.firstChild)) : nextHydratableInstance = $typeof), reconcileChildren(current, workInProgress, workInProgress.pendingProps.children, renderLanes), markRef(current, workInProgress), null === current && (workInProgress.flags |= 4194304), workInProgress.child;
+			case 27: return pushHostContext(workInProgress), null === current && isHydrating && (props = workInProgress.stateNode = resolveSingletonInstance(workInProgress.type, workInProgress.pendingProps, rootInstanceStackCursor.current), hydrationParentFiber = workInProgress, rootOrSingletonContext = !0, $$typeof = nextHydratableInstance, isSingletonScope(workInProgress.type) ? (previousHydratableOnEnteringScopedSingleton = $$typeof, nextHydratableInstance = getNextHydratable(props.firstChild)) : nextHydratableInstance = $$typeof), reconcileChildren(current, workInProgress, workInProgress.pendingProps.children, renderLanes), markRef(current, workInProgress), null === current && (workInProgress.flags |= 4194304), workInProgress.child;
 			case 5:
 				if (null === current && isHydrating) {
-					if ($typeof = props = nextHydratableInstance) props = canHydrateInstance(props, workInProgress.type, workInProgress.pendingProps, rootOrSingletonContext), null !== props ? (workInProgress.stateNode = props, hydrationParentFiber = workInProgress, nextHydratableInstance = getNextHydratable(props.firstChild), rootOrSingletonContext = !1, $typeof = !0) : $typeof = !1;
-					$typeof || throwOnHydrationMismatch(workInProgress);
+					if ($$typeof = props = nextHydratableInstance) props = canHydrateInstance(props, workInProgress.type, workInProgress.pendingProps, rootOrSingletonContext), null !== props ? (workInProgress.stateNode = props, hydrationParentFiber = workInProgress, nextHydratableInstance = getNextHydratable(props.firstChild), rootOrSingletonContext = !1, $$typeof = !0) : $$typeof = !1;
+					$$typeof || throwOnHydrationMismatch(workInProgress);
 				}
 				pushHostContext(workInProgress);
-				$typeof = workInProgress.type;
+				$$typeof = workInProgress.type;
 				prevState = workInProgress.pendingProps;
 				nextState = null !== current ? current.memoizedProps : null;
 				props = prevState.children;
-				shouldSetTextContent($typeof, prevState) ? props = null : null !== nextState && shouldSetTextContent($typeof, nextState) && (workInProgress.flags |= 32);
-				null !== workInProgress.memoizedState && ($typeof = renderWithHooks(current, workInProgress, TransitionAwareHostComponent, null, null, renderLanes), HostTransitionContext._currentValue = $typeof);
+				shouldSetTextContent($$typeof, prevState) ? props = null : null !== nextState && shouldSetTextContent($$typeof, nextState) && (workInProgress.flags |= 32);
+				null !== workInProgress.memoizedState && ($$typeof = renderWithHooks(current, workInProgress, TransitionAwareHostComponent, null, null, renderLanes), HostTransitionContext._currentValue = $$typeof);
 				markRef(current, workInProgress);
 				reconcileChildren(current, workInProgress, props, renderLanes);
 				return workInProgress.child;
@@ -8591,19 +8591,19 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			case 8: return reconcileChildren(current, workInProgress, workInProgress.pendingProps.children, renderLanes), workInProgress.child;
 			case 12: return reconcileChildren(current, workInProgress, workInProgress.pendingProps.children, renderLanes), workInProgress.child;
 			case 10: return updateContextProvider(current, workInProgress, renderLanes);
-			case 9: return $typeof = workInProgress.type._context, props = workInProgress.pendingProps.children, prepareToReadContext(workInProgress), $typeof = readContext($typeof), props = props($typeof), workInProgress.flags |= 1, reconcileChildren(current, workInProgress, props, renderLanes), workInProgress.child;
+			case 9: return $$typeof = workInProgress.type._context, props = workInProgress.pendingProps.children, prepareToReadContext(workInProgress), $$typeof = readContext($$typeof), props = props($$typeof), workInProgress.flags |= 1, reconcileChildren(current, workInProgress, props, renderLanes), workInProgress.child;
 			case 14: return updateMemoComponent(current, workInProgress, workInProgress.type, workInProgress.pendingProps, renderLanes);
 			case 15: return updateSimpleMemoComponent(current, workInProgress, workInProgress.type, workInProgress.pendingProps, renderLanes);
 			case 19: return updateSuspenseListComponent(current, workInProgress, renderLanes);
 			case 31: return updateActivityComponent(current, workInProgress, renderLanes);
 			case 22: return updateOffscreenComponent(current, workInProgress, renderLanes, workInProgress.pendingProps);
-			case 24: return prepareToReadContext(workInProgress), props = readContext(CacheContext), null === current ? ($typeof = peekCacheFromPool(), null === $typeof && ($typeof = workInProgressRoot, prevState = createCache(), $typeof.pooledCache = prevState, prevState.refCount++, null !== prevState && ($typeof.pooledCacheLanes |= renderLanes), $typeof = prevState), workInProgress.memoizedState = {
+			case 24: return prepareToReadContext(workInProgress), props = readContext(CacheContext), null === current ? ($$typeof = peekCacheFromPool(), null === $$typeof && ($$typeof = workInProgressRoot, prevState = createCache(), $$typeof.pooledCache = prevState, prevState.refCount++, null !== prevState && ($$typeof.pooledCacheLanes |= renderLanes), $$typeof = prevState), workInProgress.memoizedState = {
 				parent: props,
-				cache: $typeof
-			}, initializeUpdateQueue(workInProgress), pushProvider(workInProgress, CacheContext, $typeof)) : (0 !== (current.lanes & renderLanes) && (cloneUpdateQueue(current, workInProgress), processUpdateQueue(workInProgress, null, null, renderLanes), suspendIfUpdateReadFromEntangledAsyncAction()), $typeof = current.memoizedState, prevState = workInProgress.memoizedState, $typeof.parent !== props ? ($typeof = {
+				cache: $$typeof
+			}, initializeUpdateQueue(workInProgress), pushProvider(workInProgress, CacheContext, $$typeof)) : (0 !== (current.lanes & renderLanes) && (cloneUpdateQueue(current, workInProgress), processUpdateQueue(workInProgress, null, null, renderLanes), suspendIfUpdateReadFromEntangledAsyncAction()), $$typeof = current.memoizedState, prevState = workInProgress.memoizedState, $$typeof.parent !== props ? ($$typeof = {
 				parent: props,
 				cache: props
-			}, workInProgress.memoizedState = $typeof, 0 === workInProgress.lanes && (workInProgress.memoizedState = workInProgress.updateQueue.baseState = $typeof), pushProvider(workInProgress, CacheContext, props)) : (props = prevState.cache, pushProvider(workInProgress, CacheContext, props), props !== $typeof.cache && propagateContextChanges(workInProgress, [CacheContext], renderLanes, !0))), reconcileChildren(current, workInProgress, workInProgress.pendingProps.children, renderLanes), workInProgress.child;
+			}, workInProgress.memoizedState = $$typeof, 0 === workInProgress.lanes && (workInProgress.memoizedState = workInProgress.updateQueue.baseState = $$typeof), pushProvider(workInProgress, CacheContext, props)) : (props = prevState.cache, pushProvider(workInProgress, CacheContext, props), props !== $$typeof.cache && propagateContextChanges(workInProgress, [CacheContext], renderLanes, !0))), reconcileChildren(current, workInProgress, workInProgress.pendingProps.children, renderLanes), workInProgress.child;
 			case 30: return null === workInProgress.stateNode && (workInProgress.stateNode = {
 				autoName: null,
 				paired: null,
@@ -13727,7 +13727,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		}
 	}
 	var HostTransitionContext = {
-		$typeof: REACT_CONTEXT_TYPE,
+		$$typeof: REACT_CONTEXT_TYPE,
 		Provider: null,
 		Consumer: null,
 		_currentValue: sharedNotPendingObject,
@@ -14136,7 +14136,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			queuedTarget.blockedOn === unblocked && (queuedTarget.blockedOn = null);
 		}
 		for (; 0 < queuedExplicitHydrationTargets.length && (i = queuedExplicitHydrationTargets[0], null === i.blockedOn);) attemptExplicitHydrationTarget(i), null === i.blockedOn && queuedExplicitHydrationTargets.shift();
-		i = (unblocked.ownerDocument || unblocked).$reactFormReplay;
+		i = (unblocked.ownerDocument || unblocked).$$reactFormReplay;
 		if (null != i) for (queuedTarget = 0; queuedTarget < i.length; queuedTarget += 3) {
 			var form = i[queuedTarget], submitterOrAction = i[queuedTarget + 1], formProps = form[internalPropsKey] || null;
 			if ("function" === typeof submitterOrAction) formProps || scheduleReplayQueueIfNeeded(i);
@@ -14298,7 +14298,7 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 		} else maybeKey = config;
 		config = maybeKey.ref;
 		return {
-			$typeof: REACT_ELEMENT_TYPE,
+			$$typeof: REACT_ELEMENT_TYPE,
 			type,
 			key,
 			ref: void 0 !== config ? config : null,

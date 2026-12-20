@@ -98,7 +98,7 @@ function main() {
       const spec = IMAGE_SPECS[i];
       const dataUri = optimizeImageToDataUri(spec, tmpDir, i);
       const count = jsCode.split(spec.urlPath).length - 1;
-      jsCode = jsCode.replaceAll(spec.urlPath, dataUri);
+      jsCode = jsCode.replaceAll(spec.urlPath, () => dataUri);
       console.log(`Inlined ${spec.urlPath} (${count} refs, ${(dataUri.length / 1024).toFixed(1)} KB data URI)`);
     }
   } finally {
@@ -111,16 +111,29 @@ function main() {
     .replace(/<script\s+type="module"[^>]*src="\/assets\/[^"]+\.js"[^>]*><\/script>\s*/gi, '');
 
   const inlineStyleTag = `    <style>\n${escapeInlineStyle(cssCode)}\n    </style>\n`;
-  outHtml = outHtml.replace('</head>', `${inlineStyleTag}  </head>`);
+  outHtml = outHtml.replace('</head>', () => `${inlineStyleTag}  </head>`);
 
   const inlineScriptTag = `    <script type="module">\n${escapeInlineScript(jsCode)}\n    </script>\n`;
-  outHtml = outHtml.replace('</body>', `${inlineScriptTag}  </body>`);
+  outHtml = outHtml.replace('</body>', () => `${inlineScriptTag}  </body>`);
+
+  const bodyCloseCount = (outHtml.match(/<\/body>/gi) || []).length;
+  const htmlCloseCount = (outHtml.match(/<\/html>/gi) || []).length;
+  if (bodyCloseCount !== 1 || htmlCloseCount !== 1) {
+    throw new Error(
+      `Malformed HTML output: </body>=${bodyCloseCount}, </html>=${htmlCloseCount}`
+    );
+  }
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(OUT_FILE, outHtml, 'utf8');
 
+  const docsDir = path.join(ROOT_DIR, 'docs');
+  fs.mkdirSync(docsDir, { recursive: true });
+  fs.writeFileSync(path.join(docsDir, 'index.html'), outHtml, 'utf8');
+
   const sizeMb = (fs.statSync(OUT_FILE).size / (1024 * 1024)).toFixed(2);
   console.log(`Exported standalone Tilda HTML: ${OUT_FILE} (${sizeMb} MB)`);
+  console.log(`Updated GitHub Pages copy: ${path.join(docsDir, 'index.html')} (${sizeMb} MB)`);
 }
 
 main();
