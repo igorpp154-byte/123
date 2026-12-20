@@ -1,0 +1,6 @@
+{
+  "name": "АкваГрид — Системы автоматического полива",
+  "description": "Одностраничный сайт систем автоматического полива с интерактивным редактором плана газона и автоматической простановкой размеров.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
