@@ -1,5 +1,6 @@
 import { Globe, Mail, MapPin, Menu, Phone, X } from 'lucide-react';
 import { useState } from 'react';
+import { BrandName } from './BrandName';
 
 interface HeaderProps {
   onNavigateQuote: () => void;
@@ -21,7 +22,7 @@ export function Header({ onNavigateQuote }: HeaderProps) {
             aria-hidden="true"
             className="w-14 h-14 sm:w-16 sm:h-16 object-contain mix-blend-multiply shrink-0"
           />
-          <span>AVpoliv.ru</span>
+          <BrandName />
         </a>
 
         <nav className="hidden md:flex items-center gap-6 xl:gap-9 text-lg font-medium text-[#4A5850]">

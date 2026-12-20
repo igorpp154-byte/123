@@ -1,4 +1,5 @@
 import { Globe, Mail, MapPin, Phone } from 'lucide-react';
+import { BrandName } from './BrandName';
 
 interface FooterProps {
   onOpenPrivacyPolicy: () => void;
@@ -17,7 +18,7 @@ export function Footer({ onOpenPrivacyPolicy }: FooterProps) {
                 aria-hidden="true"
                 className="w-12 h-12 sm:w-14 sm:h-14 object-contain mix-blend-multiply shrink-0"
               />
-              <span>AVpoliv.ru</span>
+              <BrandName />
             </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-2 whitespace-nowrap">

@@ -1975,6 +1975,14 @@
     color: #7f1d1d;
   }
 
+  .text-\[\#45AA42\] {
+    color: #45aa42;
+  }
+
+  .text-\[\#0065AA\] {
+    color: #0065aa;
+  }
+
   .text-\[\#86EFAC\] {
     color: #86efac;
   }
@@ -15386,6 +15394,26 @@ var ZoomOut = createLucideIcon("zoom-out", [
 		key: "durymu"
 	}]
 ]);
+// src/components/BrandName.tsx
+function BrandName() {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+		className: "whitespace-nowrap",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "text-[#0065AA]",
+				children: "AV"
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "text-[#45AA42]",
+				children: "poliv"
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "text-[#0065AA]",
+				children: ".ru"
+			})
+		]
+	});
+}
 // src/components/Footer.tsx
 function Footer({ onOpenPrivacyPolicy }) {
 	return /* @__PURE__ */ import_jsx_runtime.jsx("footer", {
@@ -15404,7 +15432,7 @@ function Footer({ onOpenPrivacyPolicy }) {
 								alt: "",
 								"aria-hidden": "true",
 								className: "w-12 h-12 sm:w-14 sm:h-14 object-contain mix-blend-multiply shrink-0"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "AVpoliv.ru" })]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx(BrandName, {})]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							"aria-hidden": "true",
@@ -15499,7 +15527,7 @@ function Header({ onNavigateQuote }) {
 						alt: "",
 						"aria-hidden": "true",
 						className: "w-14 h-14 sm:w-16 sm:h-16 object-contain mix-blend-multiply shrink-0"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "AVpoliv.ru" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx(BrandName, {})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("nav", {
 					className: "hidden md:flex items-center gap-6 xl:gap-9 text-lg font-medium text-[#4A5850]",
@@ -21365,9 +21393,9 @@ function QuoteVideoSection({ summary, onFocusForm }) {
 												className: "w-7 h-7 object-contain mix-blend-multiply shrink-0"
 											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 												className: "min-w-0",
-												children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 													className: "font-display text-xs sm:text-sm font-bold leading-tight",
-													children: "Монтажник AVpoliv.ru"
+													children: ["Монтажник ", /* @__PURE__ */ import_jsx_runtime.jsx(BrandName, {})]
 												}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 													className: "text-[10.5px] text-[#475569] mt-0.5",
 													children: "Как получить точную смету за 1 день"
@@ -23233,10 +23261,10 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Синхронизация с голосом" })
 							]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
 							id: "video-tutorial-title",
 							className: "font-display text-base sm:text-lg font-bold text-[#141C18] truncate",
-							children: "Как начертить свой участок в конструкторе AVpoliv.ru"
+							children: ["Как начертить свой участок в конструкторе ", /* @__PURE__ */ import_jsx_runtime.jsx(BrandName, {})]
 						})]
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",

@@ -1,3 +1,4 @@
+import { BrandName } from './BrandName';
 import {
   ChevronLeft,
   ChevronRight,
@@ -1125,7 +1126,7 @@ export function VideoTutorialModal({
               id="video-tutorial-title"
               className="font-display text-base sm:text-lg font-bold text-[#141C18] truncate"
             >
-              Как начертить свой участок в конструкторе AVpoliv.ru
+              Как начертить свой участок в конструкторе <BrandName />
             </h2>
           </div>
 

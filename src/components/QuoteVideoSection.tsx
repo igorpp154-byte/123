@@ -1,3 +1,4 @@
+import { BrandName } from './BrandName';
 import {
   Check,
   CheckCircle2,
@@ -732,7 +733,7 @@ export function QuoteVideoSection({
                     />
                     <div className="min-w-0">
                       <div className="font-display text-xs sm:text-sm font-bold leading-tight">
-                        Монтажник AVpoliv.ru
+                        Монтажник <BrandName />
                       </div>
                       <div className="text-[10.5px] text-[#475569] mt-0.5">
                         Как получить точную смету за 1 день
