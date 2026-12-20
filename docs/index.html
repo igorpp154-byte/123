@@ -501,6 +501,10 @@
     left: 0;
   }
 
+  .left-2 {
+    left: calc(var(--spacing) * 2);
+  }
+
   .left-3 {
     left: calc(var(--spacing) * 3);
   }
@@ -807,10 +811,6 @@
     height: 96%;
   }
 
-  .h-\[440px\] {
-    height: 440px;
-  }
-
   .h-full {
     height: 100%;
   }
@@ -821,6 +821,10 @@
 
   .max-h-44 {
     max-height: calc(var(--spacing) * 44);
+  }
+
+  .max-h-\[45vh\] {
+    max-height: 45vh;
   }
 
   .max-h-\[54vh\] {
@@ -855,6 +859,10 @@
     min-height: 240px;
   }
 
+  .min-h-\[260px\] {
+    min-height: 260px;
+  }
+
   .min-h-\[280px\] {
     min-height: 280px;
   }
@@ -865,6 +873,10 @@
 
   .min-h-\[360px\] {
     min-height: 360px;
+  }
+
+  .min-h-\[420px\] {
+    min-height: 420px;
   }
 
   .min-h-\[540px\] {
@@ -1003,7 +1015,7 @@
     flex: 1;
   }
 
-  .flex-shrink {
+  .flex-shrink, .shrink {
     flex-shrink: 1;
   }
 
@@ -1125,6 +1137,10 @@
 
   .flex-col {
     flex-direction: column;
+  }
+
+  .flex-nowrap {
+    flex-wrap: nowrap;
   }
 
   .flex-wrap {
@@ -1295,6 +1311,10 @@
     overflow: hidden;
   }
 
+  .overflow-x-auto {
+    overflow-x: auto;
+  }
+
   .overflow-y-auto {
     overflow-y: auto;
   }
@@ -1319,6 +1339,10 @@
     border-radius: var(--radius-md);
   }
 
+  .rounded-none {
+    border-radius: 0;
+  }
+
   .rounded-xl {
     border-radius: var(--radius-xl);
   }
@@ -1330,6 +1354,11 @@
   .border {
     border-style: var(--tw-border-style);
     border-width: 1px;
+  }
+
+  .border-0 {
+    border-style: var(--tw-border-style);
+    border-width: 0;
   }
 
   .border-2 {
@@ -1826,6 +1855,10 @@
 
   .pt-8 {
     padding-top: calc(var(--spacing) * 8);
+  }
+
+  .pb-0\.5 {
+    padding-bottom: calc(var(--spacing) * .5);
   }
 
   .pb-1 {
@@ -2403,6 +2436,10 @@
       bottom: calc(var(--spacing) * 3);
     }
 
+    .sm\:left-10 {
+      left: calc(var(--spacing) * 10);
+    }
+
     .sm\:mb-14 {
       margin-bottom: calc(var(--spacing) * 14);
     }
@@ -2423,16 +2460,16 @@
       height: calc(var(--spacing) * 16);
     }
 
-    .sm\:h-\[520px\] {
-      height: 520px;
-    }
-
     .sm\:min-h-\[195px\] {
       min-height: 195px;
     }
 
     .sm\:min-h-\[380px\] {
       min-height: 380px;
+    }
+
+    .sm\:min-h-\[560px\] {
+      min-height: 560px;
     }
 
     .sm\:min-h-\[660px\] {
@@ -2499,6 +2536,15 @@
       border-radius: var(--radius-xl);
     }
 
+    .sm\:border {
+      border-style: var(--tw-border-style);
+      border-width: 1px;
+    }
+
+    .sm\:border-\[\#DCE2D8\] {
+      border-color: #dce2d8;
+    }
+
     .sm\:p-4 {
       padding: calc(var(--spacing) * 4);
     }
@@ -2517,6 +2563,10 @@
 
     .sm\:px-2 {
       padding-inline: calc(var(--spacing) * 2);
+    }
+
+    .sm\:px-2\.5 {
+      padding-inline: calc(var(--spacing) * 2.5);
     }
 
     .sm\:px-4 {
@@ -2637,10 +2687,6 @@
   }
 
   @media (min-width: 64rem) {
-    .lg\:col-span-4 {
-      grid-column: span 4 / span 4;
-    }
-
     .lg\:col-span-5 {
       grid-column: span 5 / span 5;
     }
@@ -2653,12 +2699,20 @@
       grid-column: span 7 / span 7;
     }
 
-    .lg\:col-span-8 {
-      grid-column: span 8 / span 8;
+    .lg\:flex {
+      display: flex;
     }
 
-    .lg\:h-\[590px\] {
-      height: 590px;
+    .lg\:hidden {
+      display: none;
+    }
+
+    .lg\:inline {
+      display: inline;
+    }
+
+    .lg\:max-h-none {
+      max-height: none;
     }
 
     .lg\:min-h-\[460px\] {
@@ -2689,8 +2743,20 @@
       flex-direction: row;
     }
 
+    .lg\:flex-wrap {
+      flex-wrap: wrap;
+    }
+
+    .lg\:items-center {
+      align-items: center;
+    }
+
     .lg\:items-end {
       align-items: flex-end;
+    }
+
+    .lg\:gap-3 {
+      gap: calc(var(--spacing) * 3);
     }
 
     .lg\:gap-10 {
@@ -2699,6 +2765,15 @@
 
     .lg\:gap-12 {
       gap: calc(var(--spacing) * 12);
+    }
+
+    .lg\:overflow-visible {
+      overflow: visible;
+    }
+
+    .lg\:border-t-0 {
+      border-top-style: var(--tw-border-style);
+      border-top-width: 0;
     }
 
     .lg\:border-r {
@@ -2718,17 +2793,21 @@
     .lg\:px-8 {
       padding-inline: calc(var(--spacing) * 8);
     }
+
+    .lg\:py-2 {
+      padding-block: calc(var(--spacing) * 2);
+    }
+
+    .lg\:py-3 {
+      padding-block: calc(var(--spacing) * 3);
+    }
+
+    .lg\:pb-0 {
+      padding-bottom: 0;
+    }
   }
 
   @media (min-width: 80rem) {
-    .xl\:col-span-3 {
-      grid-column: span 3 / span 3;
-    }
-
-    .xl\:col-span-9 {
-      grid-column: span 9 / span 9;
-    }
-
     .xl\:flex {
       display: flex;
     }
@@ -15306,6 +15385,50 @@ var Shrink = createLucideIcon("shrink", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var SlidersHorizontal = createLucideIcon("sliders-horizontal", [
+	["path", {
+		d: "M10 5H3",
+		key: "1qgfaw"
+	}],
+	["path", {
+		d: "M12 19H3",
+		key: "yhmn1j"
+	}],
+	["path", {
+		d: "M14 3v4",
+		key: "1sua03"
+	}],
+	["path", {
+		d: "M16 17v4",
+		key: "1q0r14"
+	}],
+	["path", {
+		d: "M21 12h-9",
+		key: "1o4lsq"
+	}],
+	["path", {
+		d: "M21 19h-5",
+		key: "1rlt1p"
+	}],
+	["path", {
+		d: "M21 5h-7",
+		key: "1oszz2"
+	}],
+	["path", {
+		d: "M8 10v4",
+		key: "tgpxqk"
+	}],
+	["path", {
+		d: "M8 12H3",
+		key: "a7s4jb"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var SquareSlash = createLucideIcon("square-slash", [["rect", {
 	width: "18",
 	height: "18",
@@ -17245,6 +17368,10 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 	});
 	const [spacePressed, setSpacePressed] = import_react.useState(false);
 	const [isExpanded, setIsExpanded] = import_react.useState(false);
+	const [mobileInspectorOpen, setMobileInspectorOpen] = import_react.useState(false);
+	const [isCoarsePointer, setIsCoarsePointer] = import_react.useState(false);
+	const activeTouchesRef = import_react.useRef(/* @__PURE__ */ new Map());
+	const pinchRef = import_react.useRef(null);
 	const [polyPoints, setPolyPoints] = import_react.useState([]);
 	const [cursorWorld, setCursorWorld] = import_react.useState(null);
 	const [dragState, setDragState] = import_react.useState(null);
@@ -17276,6 +17403,14 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 		return () => ro.disconnect();
 	}, [isExpanded]);
 	import_react.useEffect(() => {
+		if (typeof window === "undefined" || !window.matchMedia) return;
+		const mq = window.matchMedia("(pointer: coarse)");
+		const sync = () => setIsCoarsePointer(mq.matches);
+		sync();
+		mq.addEventListener?.("change", sync);
+		return () => mq.removeEventListener?.("change", sync);
+	}, []);
+	import_react.useEffect(() => {
 		if (!isExpanded) return;
 		const prevOverflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
@@ -17284,6 +17419,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 				const target = e.target;
 				if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
 				setIsExpanded(false);
+				setMobileInspectorOpen(false);
 			}
 		};
 		window.addEventListener("keydown", onEsc);
@@ -17518,6 +17654,27 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 	}, [polyPoints]);
 	const handleCanvasPointerDown = (e) => {
 		const screenPt = getLocalScreenPoint(e);
+		if (e.pointerType === "touch") {
+			activeTouchesRef.current.set(e.pointerId, screenPt);
+			if (activeTouchesRef.current.size === 2) {
+				const pts = Array.from(activeTouchesRef.current.values());
+				const startDist = Math.max(10, distance(pts[0], pts[1]));
+				const startMid = {
+					x: (pts[0].x + pts[1].x) / 2,
+					y: (pts[0].y + pts[1].y) / 2
+				};
+				if (dragState?.mode === "move-shape") onChangeShapes(latestShapesRef.current.map((s) => s.id === dragState.shapeId ? dragState.origShape : s));
+				setDragState(null);
+				pinchRef.current = {
+					startDist,
+					startMid,
+					startZoom: zoom,
+					startPan: pan
+				};
+				return;
+			}
+			if (activeTouchesRef.current.size > 2) return;
+		}
 		if (e.button === 1 || spacePressed) {
 			e.preventDefault();
 			e.currentTarget.setPointerCapture(e.pointerId);
@@ -17563,7 +17720,9 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 		}
 		if (tool === "polygon" || tool === "obstacle_poly") {
 			if (polyPoints.length >= 3) {
-				if (distance(screenPt, worldToScreen(polyPoints[0])) < 14) {
+				const firstScreen = worldToScreen(polyPoints[0]);
+				const closeRadius = e.pointerType === "touch" ? 28 : 14;
+				if (distance(screenPt, firstScreen) < closeRadius) {
 					closeActivePolygon();
 					return;
 				}
@@ -17594,11 +17753,40 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 					startWorld: rawWorld,
 					origShape: hit
 				});
-			} else setSelectedId(null);
+			} else {
+				setSelectedId(null);
+				if (e.pointerType === "touch") {
+					e.currentTarget.setPointerCapture(e.pointerId);
+					setDragState({
+						mode: "pan",
+						startScreen: screenPt,
+						origPan: pan
+					});
+				}
+			}
 		}
 	};
 	const handleCanvasPointerMove = (e) => {
 		const screenPt = getLocalScreenPoint(e);
+		if (e.pointerType === "touch" && activeTouchesRef.current.has(e.pointerId)) {
+			activeTouchesRef.current.set(e.pointerId, screenPt);
+			if (activeTouchesRef.current.size >= 2 && pinchRef.current) {
+				const pts = Array.from(activeTouchesRef.current.values());
+				const dist = Math.max(10, distance(pts[0], pts[1]));
+				const mid = {
+					x: (pts[0].x + pts[1].x) / 2,
+					y: (pts[0].y + pts[1].y) / 2
+				};
+				const scaleRatio = dist / pinchRef.current.startDist;
+				const nextZoom = Math.max(.5, Math.min(5, roundTo(pinchRef.current.startZoom * scaleRatio, 2)));
+				setZoom(nextZoom);
+				setPan({
+					x: pinchRef.current.startPan.x + (mid.x - pinchRef.current.startMid.x),
+					y: pinchRef.current.startPan.y + (mid.y - pinchRef.current.startMid.y)
+				});
+				return;
+			}
+		}
 		const rawWorld = screenToWorldRaw(screenPt.x, screenPt.y);
 		const canExpand = tool !== "select" || dragState?.mode === "resize-rect" || dragState?.mode === "move-vertex" || dragState?.mode === "move-curve" || dragState?.mode === "resize-circle" || dragState?.mode === "resize-tree";
 		const snapped = snapPoint(rawWorld, canExpand);
@@ -17700,6 +17888,10 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 		}));
 	};
 	const handleCanvasPointerUp = (e) => {
+		if (e.pointerType === "touch") {
+			activeTouchesRef.current.delete(e.pointerId);
+			if (activeTouchesRef.current.size < 2) pinchRef.current = null;
+		}
 		if (!dragState) return;
 		if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
 		if (dragState.mode === "draw-rect") {
@@ -17762,6 +17954,14 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 			const currentShape = latestShapesRef.current.find((s) => s.id === dragState.shapeId);
 			if (currentShape && JSON.stringify(currentShape) !== JSON.stringify(dragState.origShape)) commitShapes(latestShapesRef.current);
 		} else if (dragState.mode === "resize-rect" || dragState.mode === "move-vertex" || dragState.mode === "move-curve" || dragState.mode === "resize-circle" || dragState.mode === "resize-tree") commitShapes(latestShapesRef.current);
+		setDragState(null);
+	};
+	const handleCanvasPointerCancel = (e) => {
+		if (e.pointerType === "touch") {
+			activeTouchesRef.current.delete(e.pointerId);
+			if (activeTouchesRef.current.size < 2) pinchRef.current = null;
+		}
+		if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
 		setDragState(null);
 	};
 	const handleWheel = (e) => {
@@ -18312,7 +18512,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 		if (!selectedShape) return [];
 		return shapeEdges(selectedShape);
 	}, [selectedShape]);
-	const toolButtonClass = (active) => `inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${active ? "bg-[#141C18] text-white" : "bg-white text-[#2F3B34] border border-[#DCE2D8] hover:bg-[#EEF1EC]"}`;
+	const toolButtonClass = (active) => `inline-flex items-center gap-1.5 px-3 py-2.5 lg:py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${active ? "bg-[#141C18] text-white" : "bg-white text-[#2F3B34] border border-[#DCE2D8] hover:bg-[#EEF1EC]"}`;
 	return /* @__PURE__ */ import_jsx_runtime.jsx("section", {
 		id: "planner",
 		className: "py-12 sm:py-16 border-b border-[#DCE2D8]",
@@ -18356,11 +18556,11 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 					onClick: () => setIsExpanded(false)
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: isExpanded ? "fixed inset-2 sm:inset-3 z-50 flex flex-col bg-white border border-[#DCE2D8] rounded-xl overflow-hidden shadow-2xl" : "bg-white border border-[#DCE2D8] rounded-xl overflow-hidden",
+					className: isExpanded ? "fixed inset-0 sm:inset-3 z-50 flex flex-col bg-white border-0 sm:border sm:border-[#DCE2D8] rounded-none sm:rounded-xl overflow-hidden shadow-2xl" : "bg-white border border-[#DCE2D8] rounded-xl overflow-hidden",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "px-3 sm:px-4 py-3 border-b border-[#DCE2D8] bg-[#F9FAF8] flex flex-wrap items-center justify-between gap-3",
+						className: "px-2.5 sm:px-4 py-2.5 lg:py-3 border-b border-[#DCE2D8] bg-[#F9FAF8] flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-2 lg:gap-3 shrink-0",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-wrap items-center gap-1.5",
+							className: "flex flex-nowrap overflow-x-auto pb-0.5 lg:pb-0 lg:flex-wrap lg:overflow-visible items-center gap-1.5",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
@@ -18434,7 +18634,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 								})
 							]
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-wrap items-center gap-1.5",
+							className: "flex flex-nowrap overflow-x-auto pb-0.5 lg:pb-0 lg:flex-wrap lg:overflow-visible items-center gap-1.5",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
@@ -18491,11 +18691,22 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 									className: "inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-md border border-[#DCE2D8] bg-white text-[#7F1D1D] hover:bg-[#FEF2F2] transition-colors whitespace-nowrap shrink-0 cursor-pointer",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Eraser, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Очистить" })]
 								}),
+								isExpanded && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => setMobileInspectorOpen((v) => !v),
+									className: `lg:hidden inline-flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${mobileInspectorOpen ? "bg-[#141C18] border-[#141C18] text-white" : "bg-white border-[#DCE2D8] text-[#141C18]"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(SlidersHorizontal, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Параметры" })]
+								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
-									onClick: () => setIsExpanded((v) => !v),
+									onClick: () => {
+										setIsExpanded((v) => {
+											if (v) setMobileInspectorOpen(false);
+											return !v;
+										});
+									},
 									title: isExpanded ? "Свернуть холст (Esc)" : "Развернуть холст на весь экран",
-									className: `inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${isExpanded ? "bg-[#15803D] border-[#15803D] text-white hover:bg-[#166534]" : "bg-white border-[#DCE2D8] text-[#141C18] hover:bg-[#EEF1EC]"}`,
+									className: `inline-flex items-center gap-1.5 px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${isExpanded ? "bg-[#15803D] border-[#15803D] text-white hover:bg-[#166534]" : "bg-white border-[#DCE2D8] text-[#141C18] hover:bg-[#EEF1EC]"}`,
 									children: isExpanded ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Shrink, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Свернуть" })] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Expand, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "На весь экран" })] })
 								})
 							]
@@ -18505,15 +18716,57 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "min-w-0 min-h-0 flex flex-col relative border-b lg:border-b-0 lg:border-r border-[#DCE2D8] bg-[#FCFDFB]",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "px-4 py-2 border-b border-[#EEF1EC] bg-[#F7F8F6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5850]",
+								className: "px-3 sm:px-4 py-2 border-b border-[#EEF1EC] bg-[#F7F8F6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5850]",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
-									tool === "select" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "ЛКМ по линии — угол · ПКМ по линии газона или дорожки — дуга · Двойной клик по названию — переименовать · Двойной клик по точке — удалить / выпрямить" }),
-									tool === "rect" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Зажмите левую кнопку мыши и растяните прямоугольный газон — размеры в метрах проставятся автоматически" }),
-									tool === "obstacle_rect" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Начертите прямоугольник дома или террасы — эта площадь исключится из полива (контур с прямыми гранями)" }),
-									tool === "circle" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Нажмите в центре круга и потяните наружу, чтобы задать радиус газона или клумбы" }),
-									tool === "polygon" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Кликайте по углам газона · Чтобы замкнуть контур, нажмите на первую точку или кнопку «Замкнуть»" }),
-									tool === "obstacle_poly" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Кликайте по точкам дорожки · После замыкания контура её можно изогнуть в плавные дуги правой кнопкой мыши" }),
-									tool === "tree" && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Кликните для стандартного дерева (Ø 4 м) или потяните, чтобы сразу задать диаметр кроны" })
+									tool === "select" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "ЛКМ по линии — угол · ПКМ по линии газона или дорожки — дуга · Двойной клик по названию — переименовать · Двойной клик по точке — удалить / выпрямить"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Тяните фигуру или точки · 1 палец по пустому фону или 2 пальца — двигать и масштабировать холст"
+									})] }),
+									tool === "rect" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "Зажмите левую кнопку мыши и растяните прямоугольный газон — размеры в метрах проставятся автоматически"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Потяните пальцем по экрану, чтобы начертить прямоугольный газон"
+									})] }),
+									tool === "obstacle_rect" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "Начертите прямоугольник дома или террасы — эта площадь исключится из полива (контур с прямыми гранями)"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Потяните пальцем, чтобы отметить дом или террасу без полива"
+									})] }),
+									tool === "circle" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "Нажмите в центре круга и потяните наружу, чтобы задать радиус газона или клумбы"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Коснитесь центра и потяните наружу для радиуса круга"
+									})] }),
+									tool === "polygon" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "Кликайте по углам газона · Чтобы замкнуть контур, нажмите на первую точку или кнопку «Замкнуть»"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Ставьте точки по углам газона · Затем нажмите «Замкнуть контур»"
+									})] }),
+									tool === "obstacle_poly" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "Кликайте по точкам дорожки · После замыкания контура её можно изогнуть в плавные дуги правой кнопкой мыши"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Ставьте точки по контуру дорожки · Затем нажмите «Замкнуть контур»"
+									})] }),
+									tool === "tree" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden lg:inline",
+										children: "Кликните для стандартного дерева (Ø 4 м) или потяните, чтобы сразу задать диаметр кроны"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "lg:hidden",
+										children: "Коснитесь поля для дерева (Ø 4 м) или потяните для размера кроны"
+									})] })
 								] }), polyPoints.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex items-center gap-2",
 									children: [polyPoints.length >= 3 && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
@@ -18530,7 +18783,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 								})]
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								ref: containerRef,
-								className: isExpanded ? "relative w-full flex-1 min-h-[360px] overflow-hidden touch-none select-none" : "relative w-full flex-1 min-h-[540px] sm:min-h-[660px] lg:min-h-[760px] overflow-hidden touch-none select-none",
+								className: isExpanded ? "relative w-full flex-1 min-h-[260px] overflow-hidden touch-none select-none" : "relative w-full flex-1 min-h-[420px] sm:min-h-[560px] lg:min-h-[760px] overflow-hidden touch-none select-none",
 								children: [
 									/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
 										ref: svgRef,
@@ -18539,6 +18792,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 										onPointerDown: handleCanvasPointerDown,
 										onPointerMove: handleCanvasPointerMove,
 										onPointerUp: handleCanvasPointerUp,
+										onPointerCancel: handleCanvasPointerCancel,
 										onContextMenu: (e) => {
 											if (tool === "select") e.preventDefault();
 										},
@@ -18817,15 +19071,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 															pts.map((pt, cornerIdx) => {
 																const sc = worldToScreen(pt);
 																const opp = pts[(cornerIdx + 2) % 4];
-																return /* @__PURE__ */ import_jsx_runtime.jsx("rect", {
-																	x: sc.x - 5,
-																	y: sc.y - 5,
-																	width: 10,
-																	height: 10,
-																	rx: 2,
-																	fill: "#FFFFFF",
-																	stroke: "#0F172A",
-																	strokeWidth: 2,
+																return /* @__PURE__ */ import_jsx_runtime.jsxs("g", {
 																	className: "cursor-nwse-resize",
 																	onPointerDown: (ev) => {
 																		ev.stopPropagation();
@@ -18836,7 +19082,22 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																			cornerIndex: cornerIdx,
 																			anchor: opp
 																		});
-																	}
+																	},
+																	children: [isCoarsePointer && /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																		cx: sc.x,
+																		cy: sc.y,
+																		r: 18,
+																		fill: "transparent"
+																	}), /* @__PURE__ */ import_jsx_runtime.jsx("rect", {
+																		x: sc.x - 5,
+																		y: sc.y - 5,
+																		width: 10,
+																		height: 10,
+																		rx: 2,
+																		fill: "#FFFFFF",
+																		stroke: "#0F172A",
+																		strokeWidth: 2
+																	})]
 																}, `${shape.id}-handle-${cornerIdx}`);
 															})
 														] })
@@ -18935,13 +19196,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																children: formatArea(area)
 															})]
 														}),
-														isSelected && tool === "select" && /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
-															cx: rimHandle.x,
-															cy: rimHandle.y,
-															r: 6,
-															fill: "#FFFFFF",
-															stroke: "#0F172A",
-															strokeWidth: 2,
+														isSelected && tool === "select" && /* @__PURE__ */ import_jsx_runtime.jsxs("g", {
 															className: "cursor-ew-resize",
 															onPointerDown: (ev) => {
 																ev.stopPropagation();
@@ -18950,7 +19205,20 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																	mode: "resize-circle",
 																	shapeId: shape.id
 																});
-															}
+															},
+															children: [isCoarsePointer && /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																cx: rimHandle.x,
+																cy: rimHandle.y,
+																r: 18,
+																fill: "transparent"
+															}), /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																cx: rimHandle.x,
+																cy: rimHandle.y,
+																r: 6,
+																fill: "#FFFFFF",
+																stroke: "#0F172A",
+																strokeWidth: 2
+															})]
 														})
 													] }, shape.id);
 												}
@@ -19115,13 +19383,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 															strokeWidth: 1,
 															strokeDasharray: "4 3",
 															className: "pointer-events-none"
-														}), scaleHandles.map((h) => /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
-															cx: h.x,
-															cy: h.y,
-															r: 5.5,
-															fill: "#FFFFFF",
-															stroke: "#0F172A",
-															strokeWidth: 2,
+														}), scaleHandles.map((h) => /* @__PURE__ */ import_jsx_runtime.jsxs("g", {
 															className: h.cursor,
 															onPointerDown: (ev) => {
 																if (ev.button !== 0) return;
@@ -19132,7 +19394,20 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																	shapeId: shape.id
 																});
 															},
-															children: /* @__PURE__ */ import_jsx_runtime.jsx("title", { children: "Потяните, чтобы масштабировать крону дерева" })
+															children: [isCoarsePointer && /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																cx: h.x,
+																cy: h.y,
+																r: 18,
+																fill: "transparent"
+															}), /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																cx: h.x,
+																cy: h.y,
+																r: 5.5,
+																fill: "#FFFFFF",
+																stroke: "#0F172A",
+																strokeWidth: 2,
+																children: /* @__PURE__ */ import_jsx_runtime.jsx("title", { children: "Потяните, чтобы масштабировать крону дерева" })
+															})]
 														}, `${shape.id}-tree-h-${h.key}`))] })
 													] }, shape.id);
 												}
@@ -19274,14 +19549,23 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																			ev.stopPropagation();
 																			handleClearEdgeCurve(shape.id, idx);
 																		},
-																		children: [/* @__PURE__ */ import_jsx_runtime.jsx("title", { children: "Потяните, чтобы изогнуть линию · Двойной клик — выпрямить" }), /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
-																			cx: midScreen.x,
-																			cy: midScreen.y,
-																			r: 6.5,
-																			fill: "#0284C7",
-																			stroke: "#FFFFFF",
-																			strokeWidth: 2
-																		})]
+																		children: [
+																			/* @__PURE__ */ import_jsx_runtime.jsx("title", { children: "Потяните, чтобы изогнуть линию · Двойной клик — выпрямить" }),
+																			isCoarsePointer && /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																				cx: midScreen.x,
+																				cy: midScreen.y,
+																				r: 18,
+																				fill: "transparent"
+																			}),
+																			/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																				cx: midScreen.x,
+																				cy: midScreen.y,
+																				r: 6.5,
+																				fill: "#0284C7",
+																				stroke: "#FFFFFF",
+																				strokeWidth: 2
+																			})
+																		]
 																	}) : distance(s1, s2) >= 30 && /* @__PURE__ */ import_jsx_runtime.jsxs("g", {
 																		className: "cursor-pointer opacity-75 hover:opacity-100",
 																		onPointerDown: (ev) => {
@@ -19320,13 +19604,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																	className: "pointer-events-none"
 																});
 															})(),
-															screenPts.map((sc, idx) => /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
-																cx: sc.x,
-																cy: sc.y,
-																r: 5.5,
-																fill: "#FFFFFF",
-																stroke: "#0F172A",
-																strokeWidth: 2,
+															screenPts.map((sc, idx) => /* @__PURE__ */ import_jsx_runtime.jsxs("g", {
 																className: "cursor-move",
 																onPointerDown: (ev) => {
 																	if (ev.button !== 0) return;
@@ -19341,7 +19619,20 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 																onDoubleClick: (ev) => {
 																	ev.stopPropagation();
 																	handleRemovePolygonVertex(shape.id, idx);
-																}
+																},
+																children: [isCoarsePointer && /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																	cx: sc.x,
+																	cy: sc.y,
+																	r: 18,
+																	fill: "transparent"
+																}), /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+																	cx: sc.x,
+																	cy: sc.y,
+																	r: 5.5,
+																	fill: "#FFFFFF",
+																	stroke: "#0F172A",
+																	strokeWidth: 2
+																})]
 															}, `${shape.id}-v-${idx}`))
 														] });
 													})()
@@ -19794,7 +20085,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 										});
 									})(),
 									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "absolute bottom-3 left-10 right-3 sm:right-auto flex flex-wrap items-center gap-2 bg-white/95 backdrop-blur-sm border border-[#DCE2D8] rounded-lg px-2.5 py-1.5 text-xs",
+										className: "absolute bottom-2 left-2 right-2 sm:bottom-3 sm:left-10 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur-sm border border-[#DCE2D8] rounded-lg px-2 sm:px-2.5 py-1.5 text-xs",
 										children: [
 											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 												type: "button",
@@ -19959,7 +20250,7 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 								]
 							})]
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
-							className: `min-w-0 flex flex-col justify-between bg-[#F9FAF8] ${isExpanded ? "min-h-0 overflow-y-auto" : ""}`,
+							className: `min-w-0 flex flex-col justify-between bg-[#F9FAF8] ${isExpanded ? `${mobileInspectorOpen ? "flex max-h-[45vh]" : "hidden"} lg:flex lg:max-h-none min-h-0 overflow-y-auto border-t lg:border-t-0 border-[#DCE2D8]` : ""}`,
 							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "p-5 space-y-6",
 								children: [

@@ -15,6 +15,7 @@ import {
   Ruler,
   Send,
   Shrink,
+  SlidersHorizontal,
   Square,
   SquareSlash,
   Trash2,
@@ -181,6 +182,17 @@ export function LawnPlanner({
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [spacePressed, setSpacePressed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
+
+  // Active touch tracking for pinch-zoom and two-finger pan
+  const activeTouchesRef = useRef<Map<number, Point>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startMid: Point;
+    startZoom: number;
+    startPan: Point;
+  } | null>(null);
 
   // Active polygon drawing state
   const [polyPoints, setPolyPoints] = useState<Point[]>([]);
@@ -234,6 +246,16 @@ export function LawnPlanner({
     return () => ro.disconnect();
   }, [isExpanded]);
 
+  // Detect touch-primary (coarse pointer) devices so desktop stays untouched
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(pointer: coarse)');
+    const sync = () => setIsCoarsePointer(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
   // Lock page scroll when canvas is expanded fullscreen
   useEffect(() => {
     if (!isExpanded) return;
@@ -246,6 +268,7 @@ export function LawnPlanner({
           return;
         }
         setIsExpanded(false);
+        setMobileInspectorOpen(false);
       }
     };
     window.addEventListener('keydown', onEsc);
@@ -547,6 +570,36 @@ export function LawnPlanner({
   const handleCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const screenPt = getLocalScreenPoint(e);
 
+    // Track touch pointers for pinch-to-zoom & two-finger pan
+    if (e.pointerType === 'touch') {
+      activeTouchesRef.current.set(e.pointerId, screenPt);
+      if (activeTouchesRef.current.size === 2) {
+        const pts = Array.from(activeTouchesRef.current.values());
+        const startDist = Math.max(10, distance(pts[0], pts[1]));
+        const startMid = {
+          x: (pts[0].x + pts[1].x) / 2,
+          y: (pts[0].y + pts[1].y) / 2,
+        };
+        // Cancel any single-finger drag cleanly (revert move if it started)
+        if (dragState?.mode === 'move-shape') {
+          onChangeShapes(
+            latestShapesRef.current.map((s) =>
+              s.id === dragState.shapeId ? dragState.origShape : s
+            )
+          );
+        }
+        setDragState(null);
+        pinchRef.current = {
+          startDist,
+          startMid,
+          startZoom: zoom,
+          startPan: pan,
+        };
+        return;
+      }
+      if (activeTouchesRef.current.size > 2) return;
+    }
+
     // Middle click or Space+click initiates pan
     if (e.button === 1 || spacePressed) {
       e.preventDefault();
@@ -599,10 +652,11 @@ export function LawnPlanner({
     }
 
     if (tool === 'polygon' || tool === 'obstacle_poly') {
-      // Check if clicking near first point to close polygon
+      // Check if clicking/tapping near first point to close polygon
       if (polyPoints.length >= 3) {
         const firstScreen = worldToScreen(polyPoints[0]);
-        if (distance(screenPt, firstScreen) < 14) {
+        const closeRadius = e.pointerType === 'touch' ? 28 : 14;
+        if (distance(screenPt, firstScreen) < closeRadius) {
           closeActivePolygon();
           return;
         }
@@ -643,12 +697,45 @@ export function LawnPlanner({
         });
       } else {
         setSelectedId(null);
+        // On touch devices, dragging empty canvas smoothly pans the view
+        if (e.pointerType === 'touch') {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setDragState({
+            mode: 'pan',
+            startScreen: screenPt,
+            origPan: pan,
+          });
+        }
       }
     }
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const screenPt = getLocalScreenPoint(e);
+
+    if (e.pointerType === 'touch' && activeTouchesRef.current.has(e.pointerId)) {
+      activeTouchesRef.current.set(e.pointerId, screenPt);
+      if (activeTouchesRef.current.size >= 2 && pinchRef.current) {
+        const pts = Array.from(activeTouchesRef.current.values());
+        const dist = Math.max(10, distance(pts[0], pts[1]));
+        const mid = {
+          x: (pts[0].x + pts[1].x) / 2,
+          y: (pts[0].y + pts[1].y) / 2,
+        };
+        const scaleRatio = dist / pinchRef.current.startDist;
+        const nextZoom = Math.max(
+          0.5,
+          Math.min(5.0, roundTo(pinchRef.current.startZoom * scaleRatio, 2))
+        );
+        setZoom(nextZoom);
+        setPan({
+          x: pinchRef.current.startPan.x + (mid.x - pinchRef.current.startMid.x),
+          y: pinchRef.current.startPan.y + (mid.y - pinchRef.current.startMid.y),
+        });
+        return;
+      }
+    }
+
     const rawWorld = screenToWorldRaw(screenPt.x, screenPt.y);
     const canExpand =
       tool !== 'select' ||
@@ -783,6 +870,12 @@ export function LawnPlanner({
   };
 
   const handleCanvasPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch') {
+      activeTouchesRef.current.delete(e.pointerId);
+      if (activeTouchesRef.current.size < 2) {
+        pinchRef.current = null;
+      }
+    }
     if (!dragState) return;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -881,6 +974,21 @@ export function LawnPlanner({
       commitShapes(latestShapesRef.current);
     }
 
+    setDragState(null);
+  };
+
+  const handleCanvasPointerCancel = (
+    e: React.PointerEvent<SVGSVGElement>
+  ) => {
+    if (e.pointerType === 'touch') {
+      activeTouchesRef.current.delete(e.pointerId);
+      if (activeTouchesRef.current.size < 2) {
+        pinchRef.current = null;
+      }
+    }
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
     setDragState(null);
   };
 
@@ -1565,9 +1673,9 @@ export function LawnPlanner({
     return shapeEdges(selectedShape);
   }, [selectedShape]);
 
-  // Helper for tool button styles
+  // Helper for tool button styles (slightly taller tap target on mobile; desktop unchanged)
   const toolButtonClass = (active: boolean) =>
-    `inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+    `inline-flex items-center gap-1.5 px-3 py-2.5 lg:py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
       active
         ? 'bg-[#141C18] text-white'
         : 'bg-white text-[#2F3B34] border border-[#DCE2D8] hover:bg-[#EEF1EC]'
@@ -1625,14 +1733,14 @@ export function LawnPlanner({
         <div
           className={
             isExpanded
-              ? 'fixed inset-2 sm:inset-3 z-50 flex flex-col bg-white border border-[#DCE2D8] rounded-xl overflow-hidden shadow-2xl'
+              ? 'fixed inset-0 sm:inset-3 z-50 flex flex-col bg-white border-0 sm:border sm:border-[#DCE2D8] rounded-none sm:rounded-xl overflow-hidden shadow-2xl'
               : 'bg-white border border-[#DCE2D8] rounded-xl overflow-hidden'
           }
         >
           {/* Top Toolbar */}
-          <div className="px-3 sm:px-4 py-3 border-b border-[#DCE2D8] bg-[#F9FAF8] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-2.5 sm:px-4 py-2.5 lg:py-3 border-b border-[#DCE2D8] bg-[#F9FAF8] flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-2 lg:gap-3 shrink-0">
             {/* Drawing Tools */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-nowrap overflow-x-auto pb-0.5 lg:pb-0 lg:flex-wrap lg:overflow-visible items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -1726,7 +1834,7 @@ export function LawnPlanner({
             </div>
 
             {/* Drafting layer toggles & history */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-nowrap overflow-x-auto pb-0.5 lg:pb-0 lg:flex-wrap lg:overflow-visible items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowDimensions((v) => !v)}
@@ -1816,15 +1924,35 @@ export function LawnPlanner({
                 <span>Очистить</span>
               </button>
 
+              {isExpanded && (
+                <button
+                  type="button"
+                  onClick={() => setMobileInspectorOpen((v) => !v)}
+                  className={`lg:hidden inline-flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    mobileInspectorOpen
+                      ? 'bg-[#141C18] border-[#141C18] text-white'
+                      : 'bg-white border-[#DCE2D8] text-[#141C18]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Параметры</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => setIsExpanded((v) => !v)}
+                onClick={() => {
+                  setIsExpanded((v) => {
+                    if (v) setMobileInspectorOpen(false);
+                    return !v;
+                  });
+                }}
                 title={
                   isExpanded
                     ? 'Свернуть холст (Esc)'
                     : 'Развернуть холст на весь экран'
                 }
-                className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-2.5 lg:py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isExpanded
                     ? 'bg-[#15803D] border-[#15803D] text-white hover:bg-[#166534]'
                     : 'bg-white border-[#DCE2D8] text-[#141C18] hover:bg-[#EEF1EC]'
@@ -1854,42 +1982,77 @@ export function LawnPlanner({
             {/* Drawing Canvas Area */}
             <div className="min-w-0 min-h-0 flex flex-col relative border-b lg:border-b-0 lg:border-r border-[#DCE2D8] bg-[#FCFDFB]">
               {/* Contextual instruction bar */}
-              <div className="px-4 py-2 border-b border-[#EEF1EC] bg-[#F7F8F6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5850]">
+              <div className="px-3 sm:px-4 py-2 border-b border-[#EEF1EC] bg-[#F7F8F6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5850]">
                 <div>
                   {tool === 'select' && (
-                    <span>
-                      ЛКМ по линии — угол · ПКМ по линии газона или дорожки — дуга · Двойной клик по названию — переименовать · Двойной клик по точке — удалить / выпрямить
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        ЛКМ по линии — угол · ПКМ по линии газона или дорожки — дуга · Двойной клик по названию — переименовать · Двойной клик по точке — удалить / выпрямить
+                      </span>
+                      <span className="lg:hidden">
+                        Тяните фигуру или точки · 1 палец по пустому фону или 2 пальца — двигать и масштабировать холст
+                      </span>
+                    </>
                   )}
                   {tool === 'rect' && (
-                    <span>
-                      Зажмите левую кнопку мыши и растяните прямоугольный газон — размеры в метрах проставятся автоматически
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        Зажмите левую кнопку мыши и растяните прямоугольный газон — размеры в метрах проставятся автоматически
+                      </span>
+                      <span className="lg:hidden">
+                        Потяните пальцем по экрану, чтобы начертить прямоугольный газон
+                      </span>
+                    </>
                   )}
                   {tool === 'obstacle_rect' && (
-                    <span>
-                      Начертите прямоугольник дома или террасы — эта площадь исключится из полива (контур с прямыми гранями)
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        Начертите прямоугольник дома или террасы — эта площадь исключится из полива (контур с прямыми гранями)
+                      </span>
+                      <span className="lg:hidden">
+                        Потяните пальцем, чтобы отметить дом или террасу без полива
+                      </span>
+                    </>
                   )}
                   {tool === 'circle' && (
-                    <span>
-                      Нажмите в центре круга и потяните наружу, чтобы задать радиус газона или клумбы
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        Нажмите в центре круга и потяните наружу, чтобы задать радиус газона или клумбы
+                      </span>
+                      <span className="lg:hidden">
+                        Коснитесь центра и потяните наружу для радиуса круга
+                      </span>
+                    </>
                   )}
                   {tool === 'polygon' && (
-                    <span>
-                      Кликайте по углам газона · Чтобы замкнуть контур, нажмите на первую точку или кнопку «Замкнуть»
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        Кликайте по углам газона · Чтобы замкнуть контур, нажмите на первую точку или кнопку «Замкнуть»
+                      </span>
+                      <span className="lg:hidden">
+                        Ставьте точки по углам газона · Затем нажмите «Замкнуть контур»
+                      </span>
+                    </>
                   )}
                   {tool === 'obstacle_poly' && (
-                    <span>
-                      Кликайте по точкам дорожки · После замыкания контура её можно изогнуть в плавные дуги правой кнопкой мыши
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        Кликайте по точкам дорожки · После замыкания контура её можно изогнуть в плавные дуги правой кнопкой мыши
+                      </span>
+                      <span className="lg:hidden">
+                        Ставьте точки по контуру дорожки · Затем нажмите «Замкнуть контур»
+                      </span>
+                    </>
                   )}
                   {tool === 'tree' && (
-                    <span>
-                      Кликните для стандартного дерева (Ø 4 м) или потяните, чтобы сразу задать диаметр кроны
-                    </span>
+                    <>
+                      <span className="hidden lg:inline">
+                        Кликните для стандартного дерева (Ø 4 м) или потяните, чтобы сразу задать диаметр кроны
+                      </span>
+                      <span className="lg:hidden">
+                        Коснитесь поля для дерева (Ø 4 м) или потяните для размера кроны
+                      </span>
+                    </>
                   )}
                 </div>
 
@@ -1921,8 +2084,8 @@ export function LawnPlanner({
                 ref={containerRef}
                 className={
                   isExpanded
-                    ? 'relative w-full flex-1 min-h-[360px] overflow-hidden touch-none select-none'
-                    : 'relative w-full flex-1 min-h-[540px] sm:min-h-[660px] lg:min-h-[760px] overflow-hidden touch-none select-none'
+                    ? 'relative w-full flex-1 min-h-[260px] overflow-hidden touch-none select-none'
+                    : 'relative w-full flex-1 min-h-[420px] sm:min-h-[560px] lg:min-h-[760px] overflow-hidden touch-none select-none'
                 }
               >
                 <svg
@@ -1932,6 +2095,7 @@ export function LawnPlanner({
                   onPointerDown={handleCanvasPointerDown}
                   onPointerMove={handleCanvasPointerMove}
                   onPointerUp={handleCanvasPointerUp}
+                  onPointerCancel={handleCanvasPointerCancel}
                   onContextMenu={(e) => {
                     if (tool === 'select') e.preventDefault();
                   }}
@@ -2376,16 +2540,8 @@ export function LawnPlanner({
                                   const sc = worldToScreen(pt);
                                   const opp = pts[(cornerIdx + 2) % 4];
                                   return (
-                                    <rect
+                                    <g
                                       key={`${shape.id}-handle-${cornerIdx}`}
-                                      x={sc.x - 5}
-                                      y={sc.y - 5}
-                                      width={10}
-                                      height={10}
-                                      rx={2}
-                                      fill="#FFFFFF"
-                                      stroke="#0F172A"
-                                      strokeWidth={2}
                                       className="cursor-nwse-resize"
                                       onPointerDown={(ev) => {
                                         ev.stopPropagation();
@@ -2399,7 +2555,26 @@ export function LawnPlanner({
                                           anchor: opp,
                                         });
                                       }}
-                                    />
+                                    >
+                                      {isCoarsePointer && (
+                                        <circle
+                                          cx={sc.x}
+                                          cy={sc.y}
+                                          r={18}
+                                          fill="transparent"
+                                        />
+                                      )}
+                                      <rect
+                                        x={sc.x - 5}
+                                        y={sc.y - 5}
+                                        width={10}
+                                        height={10}
+                                        rx={2}
+                                        fill="#FFFFFF"
+                                        stroke="#0F172A"
+                                        strokeWidth={2}
+                                      />
+                                    </g>
                                   );
                                 })}
                               </>
@@ -2526,13 +2701,7 @@ export function LawnPlanner({
                             )}
 
                             {isSelected && tool === 'select' && (
-                              <circle
-                                cx={rimHandle.x}
-                                cy={rimHandle.y}
-                                r={6}
-                                fill="#FFFFFF"
-                                stroke="#0F172A"
-                                strokeWidth={2}
+                              <g
                                 className="cursor-ew-resize"
                                 onPointerDown={(ev) => {
                                   ev.stopPropagation();
@@ -2544,7 +2713,24 @@ export function LawnPlanner({
                                     shapeId: shape.id,
                                   });
                                 }}
-                              />
+                              >
+                                {isCoarsePointer && (
+                                  <circle
+                                    cx={rimHandle.x}
+                                    cy={rimHandle.y}
+                                    r={18}
+                                    fill="transparent"
+                                  />
+                                )}
+                                <circle
+                                  cx={rimHandle.x}
+                                  cy={rimHandle.y}
+                                  r={6}
+                                  fill="#FFFFFF"
+                                  stroke="#0F172A"
+                                  strokeWidth={2}
+                                />
+                              </g>
                             )}
                           </g>
                         );
@@ -2757,14 +2943,8 @@ export function LawnPlanner({
                                   className="pointer-events-none"
                                 />
                                 {scaleHandles.map((h) => (
-                                  <circle
+                                  <g
                                     key={`${shape.id}-tree-h-${h.key}`}
-                                    cx={h.x}
-                                    cy={h.y}
-                                    r={5.5}
-                                    fill="#FFFFFF"
-                                    stroke="#0F172A"
-                                    strokeWidth={2}
                                     className={h.cursor}
                                     onPointerDown={(ev) => {
                                       if (ev.button !== 0) return;
@@ -2778,10 +2958,27 @@ export function LawnPlanner({
                                       });
                                     }}
                                   >
-                                    <title>
-                                      Потяните, чтобы масштабировать крону дерева
-                                    </title>
-                                  </circle>
+                                    {isCoarsePointer && (
+                                      <circle
+                                        cx={h.x}
+                                        cy={h.y}
+                                        r={18}
+                                        fill="transparent"
+                                      />
+                                    )}
+                                    <circle
+                                      cx={h.x}
+                                      cy={h.y}
+                                      r={5.5}
+                                      fill="#FFFFFF"
+                                      stroke="#0F172A"
+                                      strokeWidth={2}
+                                    >
+                                      <title>
+                                        Потяните, чтобы масштабировать крону дерева
+                                      </title>
+                                    </circle>
+                                  </g>
                                 ))}
                               </>
                             )}
@@ -3037,6 +3234,14 @@ export function LawnPlanner({
                                           <title>
                                             Потяните, чтобы изогнуть линию · Двойной клик — выпрямить
                                           </title>
+                                          {isCoarsePointer && (
+                                            <circle
+                                              cx={midScreen.x}
+                                              cy={midScreen.y}
+                                              r={18}
+                                              fill="transparent"
+                                            />
+                                          )}
                                           <circle
                                             cx={midScreen.x}
                                             cy={midScreen.y}
@@ -3110,14 +3315,8 @@ export function LawnPlanner({
                                 })()}
 
                               {screenPts.map((sc, idx) => (
-                                <circle
+                                <g
                                   key={`${shape.id}-v-${idx}`}
-                                  cx={sc.x}
-                                  cy={sc.y}
-                                  r={5.5}
-                                  fill="#FFFFFF"
-                                  stroke="#0F172A"
-                                  strokeWidth={2}
                                   className="cursor-move"
                                   onPointerDown={(ev) => {
                                     if (ev.button !== 0) return;
@@ -3135,7 +3334,24 @@ export function LawnPlanner({
                                     ev.stopPropagation();
                                     handleRemovePolygonVertex(shape.id, idx);
                                   }}
-                                />
+                                >
+                                  {isCoarsePointer && (
+                                    <circle
+                                      cx={sc.x}
+                                      cy={sc.y}
+                                      r={18}
+                                      fill="transparent"
+                                    />
+                                  )}
+                                  <circle
+                                    cx={sc.x}
+                                    cy={sc.y}
+                                    r={5.5}
+                                    fill="#FFFFFF"
+                                    stroke="#0F172A"
+                                    strokeWidth={2}
+                                  />
+                                </g>
                               ))}
                               </>
                             );
@@ -3724,7 +3940,7 @@ export function LawnPlanner({
                 })()}
 
                 {/* Bottom-Left Zoom & Field Size Controls (up to 100x100m) */}
-                <div className="absolute bottom-3 left-10 right-3 sm:right-auto flex flex-wrap items-center gap-2 bg-white/95 backdrop-blur-sm border border-[#DCE2D8] rounded-lg px-2.5 py-1.5 text-xs">
+                <div className="absolute bottom-2 left-2 right-2 sm:bottom-3 sm:left-10 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur-sm border border-[#DCE2D8] rounded-lg px-2 sm:px-2.5 py-1.5 text-xs">
                   <button
                     type="button"
                     onClick={() =>
@@ -3867,7 +4083,11 @@ export function LawnPlanner({
             {/* Right Engineering Inspector & Summary */}
             <aside
               className={`min-w-0 flex flex-col justify-between bg-[#F9FAF8] ${
-                isExpanded ? 'min-h-0 overflow-y-auto' : ''
+                isExpanded
+                  ? `${
+                      mobileInspectorOpen ? 'flex max-h-[45vh]' : 'hidden'
+                    } lg:flex lg:max-h-none min-h-0 overflow-y-auto border-t lg:border-t-0 border-[#DCE2D8]`
+                  : ''
               }`}
             >
               <div className="p-5 space-y-6">
