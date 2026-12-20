@@ -22000,8 +22000,7 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 	const showFinalLawn = chId > 0 || chId === 0 && cueIdx === 2 && cueT >= .72;
 	const addedNotchCorners = chId > 1 || chId === 1 && (cueIdx === 2 || cueIdx === 1 && cueT >= .5);
 	const notchPull = chId === 1 ? cueIdx === 2 ? easeInOut(segmentProgress(cueT, .12, .84)) : 0 : chId > 1 ? 1 : 0;
-	const side1Edit = chId === 4 ? cueIdx === 2 ? easeInOut(segmentProgress(cueT, .22, .78)) : 0 : chId > 4 ? 1 : 0;
-	const lawnTopRightX = lerp(16, 17.5, side1Edit);
+	const lawnTopRightX = lerp(16, 17.5, chId === 4 ? cueIdx === 2 ? easeInOut(segmentProgress(cueT, .22, .78)) : 0 : chId > 4 ? 1 : 0);
 	const lawnPts = notchPull > .01 ? [
 		{
 			x: 2,
@@ -22040,14 +22039,10 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 			x: 16,
 			y: 11
 		},
-		...cueIdx === 1 && cueT < .85 ? [] : [{
+		{
 			x: 2,
 			y: 11
-		}],
-		...cueIdx === 1 && cueT >= .85 ? [{
-			x: 2,
-			y: 11
-		}] : [],
+		},
 		{
 			x: 2,
 			y: 7
@@ -22402,8 +22397,67 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 		};
 		cursorRipple = cueT >= .4 && cueT <= .56;
 	}
-	const netAreaDisplay = chId === 0 && !showFinalLawn ? roundTo(126 * rectDrawT * rectDrawT, 1) : chId === 0 ? 126 : showFinalHouse && notchPull < .5 ? 98 : chId >= 4 ? roundTo(98 + side1Edit * 3.8, 1) : 98;
-	const obstacleAreaDisplay = showFinalHouse ? showFinalPath ? 49 : 31.5 : 0;
+	const simShapes = [];
+	if (showRectDrawPreview && rectDrawT > .01) simShapes.push({
+		id: "vt-lawn",
+		kind: "rect",
+		zoneType: "lawn",
+		name: lawnName,
+		x: 2,
+		y: 2,
+		width: 14 * rectDrawT,
+		height: 9 * rectDrawT
+	});
+	else if (showFinalLawn) simShapes.push({
+		id: "vt-lawn",
+		kind: "polygon",
+		zoneType: "lawn",
+		name: lawnName,
+		points: lawnPts
+	});
+	let simHouseShape = null;
+	if (showHousePreview && houseDrawT > .01) {
+		simHouseShape = {
+			id: "vt-house",
+			kind: "rect",
+			zoneType: "obstacle",
+			name: "Дом 1",
+			x: 2,
+			y: 7,
+			width: 7 * houseDrawT,
+			height: 4.5 * houseDrawT
+		};
+		simShapes.push(simHouseShape);
+	} else if (showFinalHouse) {
+		simHouseShape = {
+			id: "vt-house",
+			kind: "rect",
+			zoneType: "obstacle",
+			name: "Дом 1",
+			x: 2,
+			y: 7,
+			width: 7,
+			height: 4.5
+		};
+		simShapes.push(simHouseShape);
+	}
+	if (showFinalPath) simShapes.push({
+		id: "vt-path",
+		kind: "polygon",
+		zoneType: "obstacle",
+		name: "Дорожка 1",
+		points: pathPoints,
+		...pathCurves ? { edgeCurves: pathCurves } : {}
+	});
+	const simSummary = calculateSiteSummary(simShapes);
+	const netAreaDisplay = simSummary.netLawnArea;
+	const netPerimeterDisplay = simSummary.totalPerimeter;
+	const obstacleAreaDisplay = simSummary.obstacleArea;
+	const houseAreaDisplay = simHouseShape ? roundTo(shapeArea(simHouseShape), 1) : 0;
+	const side1Len = roundTo(distance(lawnPts[0], lawnPts[1]), 1);
+	const side2Len = roundTo(distance(lawnPts[1], lawnPts[2]), 1);
+	const side3Len = roundTo(distance(lawnPts[2], lawnPts[3]), 1);
+	const side4Len = roundTo(distance(lawnPts[3], lawnPts[4] ?? lawnPts[0]), 1);
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-center justify-center bg-[#141C18]/75 backdrop-blur-xs p-3 sm:p-6",
 		role: "dialog",
@@ -22719,17 +22773,17 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 														children: formatMeters(lawnTopRightX - 2)
 													}),
 													/* @__PURE__ */ import_jsx_runtime.jsx("line", {
-														x1: botRight.x + 14,
+														x1: Math.max(topRight.x, botRight.x) + 14,
 														y1: topRight.y,
-														x2: botRight.x + 14,
+														x2: Math.max(topRight.x, botRight.x) + 14,
 														y2: botRight.y,
 														stroke: "#0F172A",
 														strokeWidth: 1
 													}),
 													/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
-														x: botRight.x + 2,
+														x: Math.max(topRight.x, botRight.x) + 2,
 														y: (topRight.y + botRight.y) / 2 - 8,
-														width: 34,
+														width: 38,
 														height: 15,
 														rx: 3,
 														fill: "#FFFFFF",
@@ -22737,14 +22791,14 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 														strokeWidth: .9
 													}),
 													/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-														x: botRight.x + 19,
+														x: Math.max(topRight.x, botRight.x) + 21,
 														y: (topRight.y + botRight.y) / 2 + 2.5,
 														textAnchor: "middle",
 														fill: "#0F172A",
 														fontSize: 9.5,
 														fontWeight: 600,
 														fontFamily: "JetBrains Mono, monospace",
-														children: "9 м"
+														children: formatMeters(side2Len)
 													}),
 													chId === 1 && cueIdx >= 1 && lawnPts.map((pt, idx) => {
 														const sc = toScreen(pt.x, pt.y);
@@ -22845,7 +22899,7 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 														fill: "#475569",
 														fontSize: 9,
 														fontFamily: "JetBrains Mono, monospace",
-														children: "31.5 м²"
+														children: formatArea(houseAreaDisplay)
 													})
 												] });
 											})(),
@@ -23126,43 +23180,60 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
 												x: 527,
-												y: 48,
+												y: 44,
 												width: 161,
-												height: 48,
+												height: 56,
 												rx: 6,
 												fill: "#F7F8F6",
 												stroke: "#DCE2D8"
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-												x: 537,
-												y: 66,
+												x: 536,
+												y: 59,
 												fill: "#57665E",
-												fontSize: 8.5,
-												children: "Чистая площадь полива"
+												fontSize: 8,
+												children: "Чистая площадь"
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-												x: 678,
-												y: 66,
+												x: 679,
+												y: 59,
 												textAnchor: "end",
 												fill: "#15803D",
-												fontSize: 10.5,
+												fontSize: 9.5,
 												fontWeight: 700,
 												fontFamily: "JetBrains Mono, monospace",
 												children: formatArea(netAreaDisplay)
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-												x: 537,
-												y: 84,
+												x: 536,
+												y: 75,
 												fill: "#57665E",
-												fontSize: 8.5,
+												fontSize: 8,
+												children: "Периметр полива"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("text", {
+												x: 679,
+												y: 75,
+												textAnchor: "end",
+												fill: "#0369A1",
+												fontSize: 9,
+												fontWeight: 700,
+												fontFamily: "JetBrains Mono, monospace",
+												children: formatMeters(netPerimeterDisplay)
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("text", {
+												x: 536,
+												y: 91,
+												fill: "#57665E",
+												fontSize: 8,
 												children: "Исключённые зоны"
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-												x: 678,
-												y: 84,
+												x: 679,
+												y: 91,
 												textAnchor: "end",
 												fill: "#475569",
-												fontSize: 9.5,
+												fontSize: 9,
 												fontWeight: 600,
 												fontFamily: "JetBrains Mono, monospace",
 												children: formatArea(obstacleAreaDisplay)
@@ -23287,22 +23358,22 @@ function VideoTutorialModal({ isOpen, onClose, onStartDrawing }) {
 											})] }, lbl)) }) : /* @__PURE__ */ import_jsx_runtime.jsx("g", { children: [
 												[
 													"Сторона 1",
-													chId === 4 && isEditingEdgeInput ? edgeDraftText : String(roundTo(lawnTopRightX - 2, 1)),
+													chId === 4 && isEditingEdgeInput ? edgeDraftText : String(side1Len),
 													chId === 4 && (cueIdx === 1 || cueIdx === 2)
 												],
 												[
 													"Сторона 2",
-													"9",
+													String(side2Len),
 													false
 												],
 												[
 													"Сторона 3",
-													notchPull > .5 ? "7" : "14",
+													String(side3Len),
 													false
 												],
 												[
 													"Сторона 4",
-													notchPull > .5 ? "4" : "9",
+													String(side4Len),
 													false
 												]
 											].map(([lbl, val, active], ri) => /* @__PURE__ */ import_jsx_runtime.jsxs("g", { children: [

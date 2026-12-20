@@ -16,13 +16,17 @@ import {
   type TutorialChapterDef,
 } from '../data/tutorialScript';
 import { loadStaticAudioManifest } from '../utils/staticAudioManifest';
+import type { LawnShape } from '../types/planner';
 import {
   buildTreeCanopyPath,
+  calculateSiteSummary,
+  distance,
   formatArea,
   formatMeters,
   getQuadraticControlPoint,
   polygonToSvgPath,
   roundTo,
+  shapeArea,
 } from '../utils/geometry';
 
 interface VideoTutorialModalProps {
@@ -706,8 +710,7 @@ export function VideoTutorialModal({
             { x: 2, y: 2 },
             { x: lawnTopRightX, y: 2 },
             { x: 16, y: 11 },
-            ...(cueIdx === 1 && cueT < 0.85 ? [] : [{ x: 2, y: 11 }]),
-            ...(cueIdx === 1 && cueT >= 0.85 ? [{ x: 2, y: 11 }] : []),
+            { x: 2, y: 11 },
             { x: 2, y: 7 },
           ]
         : [
@@ -1015,22 +1018,80 @@ export function VideoTutorialModal({
     }
   }
 
-  // Computed live numbers for simulated Inspector
-  const netAreaDisplay =
-    chId === 0 && !showFinalLawn
-      ? roundTo(14 * 9 * rectDrawT * rectDrawT, 1)
-      : chId === 0
-        ? 126.0
-        : showFinalHouse && notchPull < 0.5
-          ? 98.0
-          : chId >= 4
-            ? roundTo(98.0 + side1Edit * 3.8, 1)
-            : 98.0;
-  const obstacleAreaDisplay = showFinalHouse
-    ? showFinalPath
-      ? 49.0
-      : 31.5
-    : 0;
+  // Compute exact live geometry metrics for the simulated CAD scene
+  const simShapes: LawnShape[] = [];
+  if (showRectDrawPreview && rectDrawT > 0.01) {
+    simShapes.push({
+      id: 'vt-lawn',
+      kind: 'rect',
+      zoneType: 'lawn',
+      name: lawnName,
+      x: 2,
+      y: 2,
+      width: 14 * rectDrawT,
+      height: 9 * rectDrawT,
+    });
+  } else if (showFinalLawn) {
+    simShapes.push({
+      id: 'vt-lawn',
+      kind: 'polygon',
+      zoneType: 'lawn',
+      name: lawnName,
+      points: lawnPts,
+    });
+  }
+
+  let simHouseShape: LawnShape | null = null;
+  if (showHousePreview && houseDrawT > 0.01) {
+    simHouseShape = {
+      id: 'vt-house',
+      kind: 'rect',
+      zoneType: 'obstacle',
+      name: 'Дом 1',
+      x: 2,
+      y: 7,
+      width: 7 * houseDrawT,
+      height: 4.5 * houseDrawT,
+    };
+    simShapes.push(simHouseShape);
+  } else if (showFinalHouse) {
+    simHouseShape = {
+      id: 'vt-house',
+      kind: 'rect',
+      zoneType: 'obstacle',
+      name: 'Дом 1',
+      x: 2,
+      y: 7,
+      width: 7,
+      height: 4.5,
+    };
+    simShapes.push(simHouseShape);
+  }
+
+  if (showFinalPath) {
+    simShapes.push({
+      id: 'vt-path',
+      kind: 'polygon',
+      zoneType: 'obstacle',
+      name: 'Дорожка 1',
+      points: pathPoints,
+      ...(pathCurves ? { edgeCurves: pathCurves } : {}),
+    });
+  }
+
+  const simSummary = calculateSiteSummary(simShapes);
+  const netAreaDisplay = simSummary.netLawnArea;
+  const netPerimeterDisplay = simSummary.totalPerimeter;
+  const obstacleAreaDisplay = simSummary.obstacleArea;
+  const houseAreaDisplay = simHouseShape ? roundTo(shapeArea(simHouseShape), 1) : 0;
+
+  const side1Len = roundTo(distance(lawnPts[0], lawnPts[1]), 1);
+  const side2Len = roundTo(distance(lawnPts[1], lawnPts[2]), 1);
+  const side3Len = roundTo(distance(lawnPts[2], lawnPts[3]), 1);
+  const side4Len = roundTo(
+    distance(lawnPts[3], lawnPts[4] ?? lawnPts[0]),
+    1
+  );
 
   return (
     <div
@@ -1345,17 +1406,17 @@ export function VideoTutorialModal({
 
                         {/* Right CAD Dimension */}
                         <line
-                          x1={botRight.x + 14}
+                          x1={Math.max(topRight.x, botRight.x) + 14}
                           y1={topRight.y}
-                          x2={botRight.x + 14}
+                          x2={Math.max(topRight.x, botRight.x) + 14}
                           y2={botRight.y}
                           stroke="#0F172A"
                           strokeWidth={1}
                         />
                         <rect
-                          x={botRight.x + 2}
+                          x={Math.max(topRight.x, botRight.x) + 2}
                           y={(topRight.y + botRight.y) / 2 - 8}
-                          width={34}
+                          width={38}
                           height={15}
                           rx={3}
                           fill="#FFFFFF"
@@ -1363,7 +1424,7 @@ export function VideoTutorialModal({
                           strokeWidth={0.9}
                         />
                         <text
-                          x={botRight.x + 19}
+                          x={Math.max(topRight.x, botRight.x) + 21}
                           y={(topRight.y + botRight.y) / 2 + 2.5}
                           textAnchor="middle"
                           fill="#0F172A"
@@ -1371,7 +1432,7 @@ export function VideoTutorialModal({
                           fontWeight={600}
                           fontFamily="JetBrains Mono, monospace"
                         >
-                          9 м
+                          {formatMeters(side2Len)}
                         </text>
 
                         {/* Vertex handles in Ch1 */}
@@ -1502,7 +1563,7 @@ export function VideoTutorialModal({
                           fontSize={9}
                           fontFamily="JetBrains Mono, monospace"
                         >
-                          31.5 м²
+                          {formatArea(houseAreaDisplay)}
                         </text>
                       </g>
                     );
@@ -1835,36 +1896,50 @@ export function VideoTutorialModal({
                 {/* Summary Box */}
                 <rect
                   x={527}
-                  y={48}
+                  y={44}
                   width={161}
-                  height={48}
+                  height={56}
                   rx={6}
                   fill="#F7F8F6"
                   stroke="#DCE2D8"
                 />
-                <text x={537} y={66} fill="#57665E" fontSize={8.5}>
-                  Чистая площадь полива
+                <text x={536} y={59} fill="#57665E" fontSize={8}>
+                  Чистая площадь
                 </text>
                 <text
-                  x={678}
-                  y={66}
+                  x={679}
+                  y={59}
                   textAnchor="end"
                   fill="#15803D"
-                  fontSize={10.5}
+                  fontSize={9.5}
                   fontWeight={700}
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {formatArea(netAreaDisplay)}
                 </text>
-                <text x={537} y={84} fill="#57665E" fontSize={8.5}>
+                <text x={536} y={75} fill="#57665E" fontSize={8}>
+                  Периметр полива
+                </text>
+                <text
+                  x={679}
+                  y={75}
+                  textAnchor="end"
+                  fill="#0369A1"
+                  fontSize={9}
+                  fontWeight={700}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {formatMeters(netPerimeterDisplay)}
+                </text>
+                <text x={536} y={91} fill="#57665E" fontSize={8}>
                   Исключённые зоны
                 </text>
                 <text
-                  x={678}
-                  y={84}
+                  x={679}
+                  y={91}
                   textAnchor="end"
                   fill="#475569"
-                  fontSize={9.5}
+                  fontSize={9}
                   fontWeight={600}
                   fontFamily="JetBrains Mono, monospace"
                 >
@@ -2005,12 +2080,12 @@ export function VideoTutorialModal({
                         'Сторона 1',
                         chId === 4 && isEditingEdgeInput
                           ? edgeDraftText
-                          : String(roundTo(lawnTopRightX - 2, 1)),
+                          : String(side1Len),
                         chId === 4 && (cueIdx === 1 || cueIdx === 2),
                       ],
-                      ['Сторона 2', '9', false],
-                      ['Сторона 3', notchPull > 0.5 ? '7' : '14', false],
-                      ['Сторона 4', notchPull > 0.5 ? '4' : '9', false],
+                      ['Сторона 2', String(side2Len), false],
+                      ['Сторона 3', String(side3Len), false],
+                      ['Сторона 4', String(side4Len), false],
                     ].map(([lbl, val, active], ri) => (
                       <g key={String(lbl)}>
                         <text
