@@ -12,8 +12,9 @@ export function Footer({ onOpenPrivacyPolicy }: FooterProps) {
         {/* Row 1: Navigation links */}
         <nav className="flex flex-wrap items-center gap-x-8 gap-y-3 text-base sm:text-lg text-[#57665E]">
           <a
-            href="/"
+            href="https://avpoliv.ru/"
             target="_top"
+            rel="noopener noreferrer"
             className="hover:text-[#15803D] font-medium text-[#141C18] transition-colors whitespace-nowrap"
           >
             На главную
