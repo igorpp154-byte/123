@@ -1,3 +1,4 @@
+import { AlertTriangle, Play, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { EngineeringSection } from './components/EngineeringSection';
 import { Footer } from './components/Footer';
@@ -52,6 +53,7 @@ export default function App() {
   );
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [emptyPlanReminderOpen, setEmptyPlanReminderOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -65,6 +67,23 @@ export default function App() {
   }, [fieldSize, shapes]);
 
   const summary = useMemo(() => calculateSiteSummary(shapes), [shapes]);
+  const hasLawnDrawing =
+    summary.netLawnArea > 0 && shapes.some((s) => s.zoneType === 'lawn');
+
+  useEffect(() => {
+    if (hasLawnDrawing && emptyPlanReminderOpen) {
+      setEmptyPlanReminderOpen(false);
+    }
+  }, [hasLawnDrawing, emptyPlanReminderOpen]);
+
+  useEffect(() => {
+    if (!emptyPlanReminderOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEmptyPlanReminderOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [emptyPlanReminderOpen]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -73,9 +92,18 @@ export default function App() {
     }
   };
 
+  const handleAttemptQuoteNavigation = () => {
+    if (!hasLawnDrawing) {
+      scrollToSection('planner');
+      setEmptyPlanReminderOpen(true);
+      return;
+    }
+    scrollToSection('quote');
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F8F6] text-[#141C18]">
-      <Header onNavigateQuote={() => scrollToSection('quote')} />
+      <Header onNavigateQuote={handleAttemptQuoteNavigation} />
 
       <main className="flex-1">
         <HeroSection
@@ -89,7 +117,7 @@ export default function App() {
           fieldSize={fieldSize}
           onChangeFieldSize={setFieldSize}
           summary={summary}
-          onAttachToQuote={() => scrollToSection('quote')}
+          onAttachToQuote={handleAttemptQuoteNavigation}
           onOpenTutorial={() => setTutorialOpen(true)}
         />
 
@@ -100,6 +128,9 @@ export default function App() {
           fieldSize={fieldSize}
           summary={summary}
           onOpenPrivacyPolicy={() => setPrivacyOpen(true)}
+          onGoToPlanner={() => {
+            scrollToSection('planner');
+          }}
         />
       </main>
 
@@ -118,6 +149,76 @@ export default function App() {
         isOpen={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
       />
+
+      {emptyPlanReminderOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141C18]/55 backdrop-blur-xs p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="empty-plan-reminder-title"
+          onClick={() => setEmptyPlanReminderOpen(false)}
+        >
+          <div
+            className="bg-[#FCFDFB] border border-[#DCE2D8] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5 text-[#B45309]" />
+                  </div>
+                  <div>
+                    <h2
+                      id="empty-plan-reminder-title"
+                      className="font-display text-lg sm:text-xl font-bold text-[#141C18] leading-snug"
+                    >
+                      Сначала нарисуйте проект
+                    </h2>
+                    <p className="text-sm text-[#4A5850] mt-1 leading-relaxed">
+                      На холсте пока нет контура газона. Нарисуйте участок (или
+                      выберите готовый шаблон) — пустой чертёж нельзя отправить
+                      на расчёт.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEmptyPlanReminderOpen(false)}
+                  aria-label="Закрыть напоминание"
+                  className="p-1.5 rounded-lg text-[#57665E] hover:bg-[#EEF1EC] hover:text-[#141C18] transition-colors shrink-0 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmptyPlanReminderOpen(false);
+                    scrollToSection('planner');
+                  }}
+                  className="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors cursor-pointer"
+                >
+                  Нарисовать участок
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmptyPlanReminderOpen(false);
+                    setTutorialOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium text-[#14532D] bg-[#EEF7F1] border border-[#86EFAC] hover:bg-[#DCFCE7] rounded-lg transition-colors cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Видеоинструкция</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

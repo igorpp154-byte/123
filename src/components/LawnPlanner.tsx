@@ -5046,8 +5046,11 @@ export function LawnPlanner({
                 <button
                   type="button"
                   onClick={onAttachToQuote}
-                  disabled={summary.netLawnArea <= 0}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+                  className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#15803D] rounded-lg transition-colors cursor-pointer ${
+                    summary.netLawnArea <= 0
+                      ? 'opacity-65 hover:opacity-80'
+                      : 'hover:bg-[#166534]'
+                  }`}
                 >
                   <Send className="w-4 h-4" />
                   <span>Отправить чертёж на расчёт</span>

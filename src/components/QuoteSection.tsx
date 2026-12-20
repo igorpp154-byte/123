@@ -1,5 +1,5 @@
-import { CheckCircle2, Globe, Mail, MapPin, Phone } from 'lucide-react';
-import React, { useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Globe, Mail, MapPin, Phone } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LawnShape, SiteSummary } from '../types/planner';
 import { QuoteVideoSection } from './QuoteVideoSection';
 import {
@@ -17,6 +17,7 @@ interface QuoteSectionProps {
   fieldSize: { width: number; height: number };
   summary: SiteSummary;
   onOpenPrivacyPolicy: () => void;
+  onGoToPlanner: () => void;
 }
 
 export function QuoteSection({
@@ -24,6 +25,7 @@ export function QuoteSection({
   fieldSize,
   summary,
   onOpenPrivacyPolicy,
+  onGoToPlanner,
 }: QuoteSectionProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -32,8 +34,23 @@ export function QuoteSection({
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
+  const hasLawnDrawing =
+    summary.netLawnArea > 0 && shapes.some((s) => s.zoneType === 'lawn');
+
+  useEffect(() => {
+    if (hasLawnDrawing && error?.includes('пустой холст')) {
+      setError(null);
+    }
+  }, [hasLawnDrawing, error]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasLawnDrawing) {
+      setError(
+        'Сначала нарисуйте проект газона в конструкторе — пустой холст нельзя отправить на расчёт.'
+      );
+      return;
+    }
     const trimmedName = name.trim();
     const digits = phone.replace(/\D/g, '');
     if (trimmedName.length < 2) {
@@ -75,6 +92,27 @@ export function QuoteSection({
 
             {/* Mini Vector Thumbnail */}
             <div className="bg-white border border-[#DCE2D8] rounded-lg p-3 mb-4">
+              {!hasLawnDrawing ? (
+                <div className="h-44 flex flex-col items-center justify-center text-center px-4 gap-2.5 bg-[#FFFBEB] border border-dashed border-[#FCD34D] rounded-md">
+                  <AlertTriangle className="w-6 h-6 text-[#B45309]" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-[#92400E]">
+                      Холст пока пуст
+                    </p>
+                    <p className="text-xs text-[#92400E]/90 leading-snug">
+                      Нарисуйте план газона в конструкторе, чтобы отправить его
+                      на расчёт
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onGoToPlanner}
+                    className="mt-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md transition-colors cursor-pointer"
+                  >
+                    Перейти к конструктору
+                  </button>
+                </div>
+              ) : (
               <svg
                 viewBox={`0 0 ${fieldSize.width} ${fieldSize.height}`}
                 className="w-full h-44"
@@ -158,6 +196,7 @@ export function QuoteSection({
                     );
                   })}
               </svg>
+              )}
             </div>
 
             {/* Attached Dimensions Table */}
@@ -379,9 +418,21 @@ export function QuoteSection({
                 </div>
 
                 {error && (
-                  <p className="text-xs font-medium text-[#991B1B]" role="alert">
-                    {error}
-                  </p>
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#991B1B]"
+                    role="alert"
+                  >
+                    <span>{error}</span>
+                    {!hasLawnDrawing && (
+                      <button
+                        type="button"
+                        onClick={onGoToPlanner}
+                        className="px-2.5 py-1 rounded bg-[#15803D] text-white font-semibold hover:bg-[#166534] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Нарисовать проект
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 <div className="pt-1 flex flex-wrap items-center gap-4">
