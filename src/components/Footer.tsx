@@ -54,6 +54,12 @@ export function Footer({ onOpenPrivacyPolicy }: FooterProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-6 shrink-0">
+            <a
+              href="https://avpoliv.ru"
+              className="hover:text-[#15803D] font-medium text-[#141C18] transition-colors whitespace-nowrap"
+            >
+              На главную
+            </a>
             <a href="#planner" className="hover:text-[#141C18] transition-colors whitespace-nowrap">
               Конструктор
             </a>

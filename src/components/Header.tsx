@@ -1,4 +1,4 @@
-import { Globe, Mail, MapPin, Menu, Phone, X } from 'lucide-react';
+import { ArrowLeft, Globe, Mail, MapPin, Menu, Phone, X } from 'lucide-react';
 import { useState } from 'react';
 import { BrandName } from './BrandName';
 
@@ -11,7 +11,7 @@ export function Header({ onNavigateQuote }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 bg-[#F7F8F6]/95 backdrop-blur-sm border-b border-[#DCE2D8]">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-24 flex items-center justify-between gap-4 xl:gap-8">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-24 flex items-center justify-between gap-4 xl:gap-8">
         <a
           href="#top"
           className="inline-flex items-center gap-3 sm:gap-3.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141C18] whitespace-nowrap shrink-0"
@@ -25,7 +25,14 @@ export function Header({ onNavigateQuote }: HeaderProps) {
           <BrandName />
         </a>
 
-        <nav className="hidden md:flex items-center gap-6 xl:gap-9 text-lg font-medium text-[#4A5850]">
+        <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-8 text-base lg:text-lg font-medium text-[#4A5850]">
+          <a
+            href="https://avpoliv.ru"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#C6D1C2] bg-white text-[#141C18] hover:border-[#15803D] hover:text-[#15803D] transition-colors whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>На главную</span>
+          </a>
           <a
             href="#planner"
             className="hover:text-[#141C18] transition-colors whitespace-nowrap shrink-0"
@@ -82,6 +89,14 @@ export function Header({ onNavigateQuote }: HeaderProps) {
       {mobileOpen && (
         <div className="md:hidden border-t border-[#DCE2D8] bg-[#F7F8F6] px-4 py-5 space-y-4">
           <nav className="flex flex-col gap-2 text-lg font-medium text-[#35423B]">
+            <a
+              href="https://avpoliv.ru"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center gap-2 py-2.5 px-3 rounded-lg border border-[#C6D1C2] bg-white text-[#141C18] hover:border-[#15803D] hover:text-[#15803D] transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5 shrink-0" />
+              <span>На главную</span>
+            </a>
             <a
               href="#planner"
               onClick={() => setMobileOpen(false)}
