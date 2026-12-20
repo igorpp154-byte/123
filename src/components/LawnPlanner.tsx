@@ -4,6 +4,7 @@ import {
   Download,
   Droplets,
   Eraser,
+  Expand,
   Grid3X3,
   Maximize2,
   MousePointer2,
@@ -13,6 +14,7 @@ import {
   Redo2,
   Ruler,
   Send,
+  Shrink,
   Square,
   SquareSlash,
   Trash2,
@@ -178,6 +180,7 @@ export function LawnPlanner({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [spacePressed, setSpacePressed] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   // Active polygon drawing state
   const [polyPoints, setPolyPoints] = useState<Point[]>([]);
@@ -229,7 +232,28 @@ export function LawnPlanner({
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [isExpanded]);
+
+  // Lock page scroll when canvas is expanded fullscreen
+  useEffect(() => {
+    if (!isExpanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && polyPoints.length === 0) {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+          return;
+        }
+        setIsExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [isExpanded, polyPoints.length]);
 
   // Push shapes with history tracking
   const commitShapes = useCallback(
@@ -1551,7 +1575,7 @@ export function LawnPlanner({
 
   return (
     <section id="planner" className="py-12 sm:py-16 border-b border-[#DCE2D8]">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1760px] mx-auto px-3 sm:px-5 lg:px-6">
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
           <div>
@@ -1592,7 +1616,19 @@ export function LawnPlanner({
         </div>
 
         {/* Main CAD Workspace Frame */}
-        <div className="bg-white border border-[#DCE2D8] rounded-xl overflow-hidden">
+        {isExpanded && (
+          <div
+            className="fixed inset-0 z-40 bg-[#141C18]/55 backdrop-blur-xs"
+            onClick={() => setIsExpanded(false)}
+          />
+        )}
+        <div
+          className={
+            isExpanded
+              ? 'fixed inset-2 sm:inset-3 z-50 flex flex-col bg-white border border-[#DCE2D8] rounded-xl overflow-hidden shadow-2xl'
+              : 'bg-white border border-[#DCE2D8] rounded-xl overflow-hidden'
+          }
+        >
           {/* Top Toolbar */}
           <div className="px-3 sm:px-4 py-3 border-b border-[#DCE2D8] bg-[#F9FAF8] flex flex-wrap items-center justify-between gap-3">
             {/* Drawing Tools */}
@@ -1779,13 +1815,44 @@ export function LawnPlanner({
                 <Eraser className="w-3.5 h-3.5" />
                 <span>Очистить</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setIsExpanded((v) => !v)}
+                title={
+                  isExpanded
+                    ? 'Свернуть холст (Esc)'
+                    : 'Развернуть холст на весь экран'
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isExpanded
+                    ? 'bg-[#15803D] border-[#15803D] text-white hover:bg-[#166534]'
+                    : 'bg-white border-[#DCE2D8] text-[#141C18] hover:bg-[#EEF1EC]'
+                }`}
+              >
+                {isExpanded ? (
+                  <>
+                    <Shrink className="w-3.5 h-3.5" />
+                    <span>Свернуть</span>
+                  </>
+                ) : (
+                  <>
+                    <Expand className="w-3.5 h-3.5" />
+                    <span>На весь экран</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
           {/* Workspace Split: Canvas + Inspector */}
-          <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div
+            className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] ${
+              isExpanded ? 'flex-1 min-h-0' : ''
+            }`}
+          >
             {/* Drawing Canvas Area */}
-            <div className="lg:col-span-8 xl:col-span-9 relative border-b lg:border-b-0 lg:border-r border-[#DCE2D8] bg-[#FCFDFB]">
+            <div className="min-w-0 min-h-0 flex flex-col relative border-b lg:border-b-0 lg:border-r border-[#DCE2D8] bg-[#FCFDFB]">
               {/* Contextual instruction bar */}
               <div className="px-4 py-2 border-b border-[#EEF1EC] bg-[#F7F8F6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5850]">
                 <div>
@@ -1852,7 +1919,11 @@ export function LawnPlanner({
               {/* Interactive SVG Viewport */}
               <div
                 ref={containerRef}
-                className="relative w-full h-[440px] sm:h-[520px] lg:h-[590px] overflow-hidden touch-none select-none"
+                className={
+                  isExpanded
+                    ? 'relative w-full flex-1 min-h-[360px] overflow-hidden touch-none select-none'
+                    : 'relative w-full flex-1 min-h-[540px] sm:min-h-[660px] lg:min-h-[760px] overflow-hidden touch-none select-none'
+                }
               >
                 <svg
                   ref={svgRef}
@@ -3794,7 +3865,11 @@ export function LawnPlanner({
             </div>
 
             {/* Right Engineering Inspector & Summary */}
-            <aside className="lg:col-span-4 xl:col-span-3 flex flex-col justify-between bg-[#F9FAF8]">
+            <aside
+              className={`min-w-0 flex flex-col justify-between bg-[#F9FAF8] ${
+                isExpanded ? 'min-h-0 overflow-y-auto' : ''
+              }`}
+            >
               <div className="p-5 space-y-6">
                 {/* Total Summary Metrics */}
                 <div>
