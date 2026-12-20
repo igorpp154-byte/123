@@ -27,7 +27,9 @@ export function Header({ onNavigateQuote }: HeaderProps) {
 
         <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-8 text-base lg:text-lg font-medium text-[#4A5850]">
           <a
-            href="https://avpoliv.ru"
+            href="https://avpoliv.ru/"
+            target="_top"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#C6D1C2] bg-white text-[#141C18] hover:border-[#15803D] hover:text-[#15803D] transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -90,7 +92,9 @@ export function Header({ onNavigateQuote }: HeaderProps) {
         <div className="md:hidden border-t border-[#DCE2D8] bg-[#F7F8F6] px-4 py-5 space-y-4">
           <nav className="flex flex-col gap-2 text-lg font-medium text-[#35423B]">
             <a
-              href="https://avpoliv.ru"
+              href="https://avpoliv.ru/"
+              target="_top"
+              rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}
               className="inline-flex items-center gap-2 py-2.5 px-3 rounded-lg border border-[#C6D1C2] bg-white text-[#141C18] hover:border-[#15803D] hover:text-[#15803D] transition-colors"
             >

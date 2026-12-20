@@ -1702,7 +1702,9 @@ export function LawnPlanner({
           {/* Preset switcher & Video Tutorial trigger */}
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href="https://avpoliv.ru"
+              href="https://avpoliv.ru/"
+              target="_top"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-white border border-[#C6D1C2] text-[#141C18] hover:border-[#15803D] hover:text-[#15803D] transition-colors whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
