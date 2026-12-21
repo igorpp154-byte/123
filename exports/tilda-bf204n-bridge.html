@@ -1,0 +1,216 @@
+<!-- Вставьте этот код в блок T123 (HTML-код) на странице avpoliv.ru/page486647409.html под блоком BF204N -->
+<script>
+(function () {
+  var FORM_ID = 'form7102446801';
+  var ALLOWED_IFRAME_ORIGIN = 'https://igorpp154-byte.github.io';
+
+  function dataUrlToFile(dataUrl, filename, mimeType) {
+    var parts = dataUrl.split(',');
+    if (parts.length !== 2) return null;
+    var binary = atob(parts[1]);
+    var len = binary.length;
+    var bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new File([bytes], filename || 'plan-gazona.png', {
+      type: mimeType || 'image/png',
+    });
+  }
+
+  function setInputValue(el, value) {
+    if (!el) return;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function clearUploadedFiles(container) {
+    var removeBtns = container.querySelectorAll(
+      '.t-upwidget-container__data_table_actions_remove svg'
+    );
+    removeBtns.forEach(function (btn) {
+      btn.dispatchEvent(new Event('click', { bubbles: true }));
+    });
+  }
+
+  function uploadFileToTildaWidget(form, file) {
+    return new Promise(function (resolve) {
+      var container = form.querySelector('.t-upwidget-container');
+      if (!container) {
+        resolve({ uploaded: false, reason: 'upwidget_not_found' });
+        return;
+      }
+
+      var widgetKey = (
+        container.getAttribute('data-tilda-upwidget-key') || ''
+      ).trim();
+      if (!widgetKey) {
+        resolve({ uploaded: false, reason: 'upwidget_key_missing' });
+        return;
+      }
+
+      var dropBtn = container.querySelector('.t-upwidget-container__button');
+      if (!dropBtn) {
+        resolve({ uploaded: false, reason: 'upwidget_button_missing' });
+        return;
+      }
+
+      clearUploadedFiles(container);
+
+      var settled = false;
+      function finish(result) {
+        if (settled) return;
+        settled = true;
+        container.removeEventListener('uwFileUploaded', onUploaded);
+        clearTimeout(timer);
+        resolve(result);
+      }
+
+      function onUploaded() {
+        finish({ uploaded: true });
+      }
+
+      container.addEventListener('uwFileUploaded', onUploaded);
+      var timer = setTimeout(function () {
+        finish({ uploaded: false, reason: 'upload_timeout' });
+      }, 15000);
+
+      try {
+        var dt = new DataTransfer();
+        dt.items.add(file);
+        var dropEvent = new DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: dt,
+        });
+        dropBtn.dispatchEvent(dropEvent);
+      } catch (e) {
+        finish({ uploaded: false, reason: 'drop_failed' });
+      }
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== ALLOWED_IFRAME_ORIGIN) return;
+    var data = event.data;
+    if (!data || typeof data.type !== 'string') return;
+
+    if (data.type === 'AVPOLIV_BRIDGE_PING') {
+      var f = document.getElementById(FORM_ID);
+      var uw = f ? f.querySelector('.t-upwidget-container') : null;
+      var hasKey = Boolean(
+        uw && (uw.getAttribute('data-tilda-upwidget-key') || '').trim()
+      );
+      event.source.postMessage(
+        { type: 'AVPOLIV_BRIDGE_PONG', hasUpwidgetKey: hasKey },
+        event.origin
+      );
+      return;
+    }
+
+    if (data.type !== 'AVPOLIV_SUBMIT_LEAD') return;
+
+    var requestId = data.requestId;
+    var payload = data.payload || {};
+    var replySource = event.source;
+    var replyOrigin = event.origin;
+
+    function reply(res) {
+      if (!replySource) return;
+      replySource.postMessage(
+        Object.assign({ type: 'AVPOLIV_SUBMIT_RESULT', requestId: requestId }, res),
+        replyOrigin
+      );
+    }
+
+    var form = document.getElementById(FORM_ID);
+    if (!form) {
+      reply({ ok: false, error: 'Форма #' + FORM_ID + ' не найдена на странице Тильды.' });
+      return;
+    }
+
+    var emailReq = form.querySelector('input[name="Email"][data-tilda-req="1"]');
+    if (emailReq && !emailReq.value.trim()) {
+      reply({
+        ok: false,
+        error:
+          'В форме BF204N на Тильде поле Email отмечено обязательным. Снимите галочку «Обязательное поле» или удалите поле Email.',
+      });
+      return;
+    }
+
+    var nameInput = form.querySelector('input[name="Name"]');
+    var phoneInput = form.querySelector('input[name="Phone"]');
+    var commentsInput = form.querySelector('textarea[name="Comments"]');
+    var submitBtn = form.querySelector('.t-submit');
+
+    setInputValue(nameInput, String(payload.name || ''));
+    setInputValue(phoneInput, String(payload.phone || ''));
+    setInputValue(commentsInput, String(payload.comments || ''));
+
+    // Also mirror plain phone into hidden phone input if Tilda phone mask created one
+    var hiddenPhone = form.querySelector('input[type="hidden"][name="Phone"]');
+    if (hiddenPhone) hiddenPhone.value = String(payload.phone || '');
+
+    var uploadPromise = Promise.resolve({ uploaded: false, reason: 'no_file' });
+    if (payload.fileDataUrl) {
+      var file = dataUrlToFile(
+        payload.fileDataUrl,
+        payload.filename || 'plan-gazona.png',
+        payload.mimeType || 'image/png'
+      );
+      if (file) {
+        uploadPromise = uploadFileToTildaWidget(form, file);
+      }
+    }
+
+    uploadPromise.then(function (uploadRes) {
+      if (!submitBtn) {
+        reply({ ok: false, error: 'Кнопка отправки не найдена в форме Тильды.' });
+        return;
+      }
+
+      var done = false;
+      function finishSubmit(ok, errMsg) {
+        if (done) return;
+        done = true;
+        form.removeEventListener('tildaform:aftersuccess', onSuccess);
+        form.removeEventListener('tildaform:aftererror', onError);
+        clearTimeout(submitTimer);
+        reply({
+          ok: ok,
+          error: errMsg,
+          fileUploaded: Boolean(uploadRes.uploaded),
+          reason: uploadRes.reason,
+        });
+      }
+
+      function onSuccess() {
+        finishSubmit(true);
+      }
+
+      function onError() {
+        var errBox = form.querySelector('.js-errorbox-all');
+        var msg = errBox ? errBox.textContent.trim() : '';
+        finishSubmit(
+          false,
+          msg || 'Тильда не приняла форму. Проверьте обязательные поля в блоке BF204N.'
+        );
+      }
+
+      form.addEventListener('tildaform:aftersuccess', onSuccess);
+      form.addEventListener('tildaform:aftererror', onError);
+
+      var submitTimer = setTimeout(function () {
+        finishSubmit(false, 'Превышено время ожидания ответа от Тильды.');
+      }, 12000);
+
+      submitBtn.click();
+    });
+  });
+})();
+</script>
+
+<!-- После проверки работы форму можно скрыть от посетителей, раскомментировав строку ниже: -->
+<!-- <style>#rec7102446801 { display: none !important; }</style> -->

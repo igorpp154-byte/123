@@ -2145,6 +2145,10 @@
     color: #475569;
   }
 
+  .text-\[\#B91C1C\] {
+    color: #b91c1c;
+  }
+
   .text-\[\#B45309\] {
     color: #b45309;
   }
@@ -2379,6 +2383,10 @@
       border-color: #15803d;
     }
 
+    .hover\:border-\[\#15803D\]\/50:hover {
+      border-color: oklab(52.7299% -.118817 .0684077 / .5);
+    }
+
     .hover\:bg-\[\#2F3B34\]:hover {
       background-color: #2f3b34;
     }
@@ -2472,12 +2480,20 @@
     cursor: not-allowed;
   }
 
+  .disabled\:cursor-wait:disabled {
+    cursor: wait;
+  }
+
   .disabled\:opacity-40:disabled {
     opacity: .4;
   }
 
   .disabled\:opacity-45:disabled {
     opacity: .45;
+  }
+
+  .disabled\:opacity-65:disabled {
+    opacity: .65;
   }
 
   @media (min-width: 40rem) {
@@ -14990,6 +15006,34 @@ var Expand = createLucideIcon("expand", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var FileText = createLucideIcon("file-text", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M10 9H8",
+		key: "b1mrlr"
+	}],
+	["path", {
+		d: "M16 13H8",
+		key: "t4e002"
+	}],
+	["path", {
+		d: "M16 17H8",
+		key: "z1uh3a"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Globe = createLucideIcon("globe", [
 	["circle", {
 		cx: "12",
@@ -15036,6 +15080,33 @@ var Grid3x3 = createLucideIcon("grid-3x3", [
 	["path", {
 		d: "M15 3v18",
 		key: "14nvp0"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Image$1 = createLucideIcon("image", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		ry: "2",
+		key: "1m3agn"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "9",
+		r: "2",
+		key: "af1f0g"
+	}],
+	["path", {
+		d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+		key: "1xmnt7"
 	}]
 ]);
 /**
@@ -17454,6 +17525,235 @@ var FIELD_PRESETS = [
 		}]
 	}
 ];
+// src/utils/planExport.ts
+function serializePlannerSvg(svgEl, width, height) {
+	const safeW = Math.max(100, Math.round(width));
+	const safeH = Math.max(100, Math.round(height));
+	const clone = svgEl.cloneNode(true);
+	clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+	clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+	clone.setAttribute("width", String(safeW));
+	clone.setAttribute("height", String(safeH));
+	clone.setAttribute("viewBox", `0 0 ${safeW} ${safeH}`);
+	return new XMLSerializer().serializeToString(clone);
+}
+function generatePlanSvgBlob(svgEl, width, height) {
+	const source = serializePlannerSvg(svgEl, width, height);
+	return new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+}
+function loadSvgAsImage(svgString) {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.decoding = "async";
+		img.onload = () => resolve(img);
+		img.onerror = () => reject(/* @__PURE__ */ new Error("Не удалось преобразовать SVG чертёж в изображение."));
+		img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
+	});
+}
+function canvasToBlob(canvas, mimeType, quality) {
+	return new Promise((resolve, reject) => {
+		canvas.toBlob((blob) => {
+			if (!blob) {
+				reject(/* @__PURE__ */ new Error("Не удалось сформировать файл изображения."));
+				return;
+			}
+			resolve(blob);
+		}, mimeType, quality);
+	});
+}
+async function renderBlueprintSheetCanvas(options, sheetWidth, sheetHeight) {
+	const { svgEl, canvasWidth, canvasHeight, fieldSize, summary } = options;
+	const svgImage = await loadSvgAsImage(serializePlannerSvg(svgEl, canvasWidth, canvasHeight));
+	const canvas = document.createElement("canvas");
+	canvas.width = sheetWidth;
+	canvas.height = sheetHeight;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) throw new Error("Браузер не поддерживает 2D Canvas для экспорта.");
+	ctx.fillStyle = "#FFFFFF";
+	ctx.fillRect(0, 0, sheetWidth, sheetHeight);
+	const pad = Math.round(sheetWidth * .025);
+	const headerH = Math.round(sheetHeight * .075);
+	const footerH = Math.round(sheetHeight * .085);
+	const innerW = sheetWidth - pad * 2;
+	const drawingTop = pad + headerH;
+	const drawingH = sheetHeight - pad * 2 - headerH - footerH;
+	ctx.strokeStyle = "#CBD5E1";
+	ctx.lineWidth = Math.max(2, Math.round(sheetWidth / 900));
+	ctx.strokeRect(pad, pad, innerW, sheetHeight - pad * 2);
+	ctx.fillStyle = "#F7F8F6";
+	ctx.fillRect(pad + 1, pad + 1, innerW - 2, headerH - 1);
+	ctx.strokeStyle = "#DCE2D8";
+	ctx.lineWidth = Math.max(1.5, Math.round(sheetWidth / 1200));
+	ctx.beginPath();
+	ctx.moveTo(pad, drawingTop);
+	ctx.lineTo(pad + innerW, drawingTop);
+	ctx.stroke();
+	const headerFontSize = Math.round(headerH * .36);
+	const subFontSize = Math.round(headerH * .24);
+	const textY = pad + Math.round(headerH * .62);
+	let cursorX = pad + Math.round(pad * .8);
+	ctx.font = `700 ${headerFontSize}px "Manrope", "IBM Plex Sans", system-ui, sans-serif`;
+	ctx.textBaseline = "alphabetic";
+	ctx.fillStyle = "#0065AA";
+	ctx.fillText("AV", cursorX, textY);
+	cursorX += ctx.measureText("AV").width;
+	ctx.fillStyle = "#45AA42";
+	ctx.fillText("poliv", cursorX, textY);
+	cursorX += ctx.measureText("poliv").width;
+	ctx.fillStyle = "#0065AA";
+	ctx.fillText(".ru", cursorX, textY);
+	cursorX += ctx.measureText(".ru").width;
+	ctx.fillStyle = "#475569";
+	ctx.font = `500 ${subFontSize}px "IBM Plex Sans", system-ui, sans-serif`;
+	ctx.fillText("  ·  План системы автополива с размерами", cursorX, textY);
+	const dateStr = (/* @__PURE__ */ new Date()).toLocaleDateString("ru-RU");
+	const rightHeaderText = `Поле: ${fieldSize.width} × ${fieldSize.height} м  ·  ${dateStr}`;
+	ctx.fillStyle = "#57665E";
+	ctx.textAlign = "right";
+	ctx.fillText(rightHeaderText, pad + innerW - Math.round(pad * .8), textY);
+	ctx.textAlign = "left";
+	const srcW = Math.max(100, canvasWidth);
+	const srcH = Math.max(100, canvasHeight);
+	const drawPad = Math.round(pad * .35);
+	const availW = innerW - drawPad * 2;
+	const availH = drawingH - drawPad * 2;
+	const fitScale = Math.min(availW / srcW, availH / srcH);
+	const dstW = srcW * fitScale;
+	const dstH = srcH * fitScale;
+	const dstX = pad + (innerW - dstW) / 2;
+	const dstY = drawingTop + (drawingH - dstH) / 2;
+	ctx.drawImage(svgImage, dstX, dstY, dstW, dstH);
+	ctx.strokeStyle = "#E2E8F0";
+	ctx.lineWidth = Math.max(1, Math.round(sheetWidth / 1400));
+	ctx.strokeRect(dstX, dstY, dstW, dstH);
+	const footerTop = sheetHeight - pad - footerH;
+	ctx.fillStyle = "#F7F8F6";
+	ctx.fillRect(pad + 1, footerTop, innerW - 2, footerH - 1);
+	ctx.strokeStyle = "#DCE2D8";
+	ctx.lineWidth = Math.max(1.5, Math.round(sheetWidth / 1200));
+	ctx.beginPath();
+	ctx.moveTo(pad, footerTop);
+	ctx.lineTo(pad + innerW, footerTop);
+	ctx.stroke();
+	const rotaryCount = summary.sprinklers.filter((sp) => sp.kind === "rotary").length;
+	const sprayCount = summary.sprinklers.length - rotaryCount;
+	const metrics = [
+		{
+			label: "Чистая площадь полива",
+			value: `${summary.netLawnArea} м²`
+		},
+		{
+			label: "Периметр полива",
+			value: `${summary.totalPerimeter} м`
+		},
+		{
+			label: "Дождеватели",
+			value: `${summary.sprinklers.length} шт. (${rotaryCount} рот. / ${sprayCount} веер.)`
+		},
+		{
+			label: "Зон полива",
+			value: `${summary.zonesCount}`
+		},
+		{
+			label: "Расход воды",
+			value: `${summary.flowRateM3h} м³/ч`
+		}
+	];
+	const colW = innerW / metrics.length;
+	const labelSize = Math.round(footerH * .2);
+	const valSize = Math.round(footerH * .28);
+	metrics.forEach((m, idx) => {
+		const colX = pad + idx * colW;
+		if (idx > 0) {
+			ctx.strokeStyle = "#DCE2D8";
+			ctx.beginPath();
+			ctx.moveTo(colX, footerTop + Math.round(footerH * .16));
+			ctx.lineTo(colX, footerTop + Math.round(footerH * .84));
+			ctx.stroke();
+		}
+		const textPadX = colX + Math.round(colW * .08);
+		ctx.fillStyle = "#57665E";
+		ctx.font = `500 ${labelSize}px "IBM Plex Sans", system-ui, sans-serif`;
+		ctx.fillText(m.label, textPadX, footerTop + Math.round(footerH * .39));
+		ctx.fillStyle = "#141C18";
+		ctx.font = `700 ${valSize}px "JetBrains Mono", "IBM Plex Sans", monospace`;
+		ctx.fillText(m.value, textPadX, footerTop + Math.round(footerH * .74));
+	});
+	return canvas;
+}
+async function generatePlanPngBlob(options) {
+	const aspect = Math.max(100, options.canvasWidth) / Math.max(100, options.canvasHeight);
+	const sheetWidth = 2200;
+	return canvasToBlob(await renderBlueprintSheetCanvas(options, sheetWidth, Math.max(1200, Math.min(2600, Math.round(sheetWidth / aspect + sheetWidth * .14)))), "image/png");
+}
+function buildPdfFromJpeg(jpegBytes, imgWidth, imgHeight, pageWidthPt = 841.89, pageHeightPt = 595.28) {
+	const encoder = new TextEncoder();
+	const chunks = [];
+	const offsets = [0];
+	let byteLength = 0;
+	const pushBytes = (bytes) => {
+		chunks.push(bytes);
+		byteLength += bytes.length;
+	};
+	const pushStr = (str) => {
+		pushBytes(encoder.encode(str));
+	};
+	pushStr("%PDF-1.4\n");
+	pushBytes(new Uint8Array([
+		37,
+		226,
+		227,
+		207,
+		211,
+		10
+	]));
+	offsets[1] = byteLength;
+	pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+	offsets[2] = byteLength;
+	pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+	offsets[3] = byteLength;
+	pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidthPt.toFixed(2)} ${pageHeightPt.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+	offsets[4] = byteLength;
+	pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidth} /Height ${imgHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+	pushBytes(jpegBytes);
+	pushStr("\nendstream\nendobj\n");
+	const contentStream = `q\n${pageWidthPt.toFixed(2)} 0 0 ${pageHeightPt.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
+	const contentBytes = encoder.encode(contentStream);
+	offsets[5] = byteLength;
+	pushStr(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+	pushBytes(contentBytes);
+	pushStr("endstream\nendobj\n");
+	const xrefStart = byteLength;
+	pushStr("xref\n0 6\n");
+	pushStr("0000000000 65535 f \n");
+	for (let i = 1; i <= 5; i++) pushStr(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
+	pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+	const out = new Uint8Array(byteLength);
+	let pos = 0;
+	for (const chunk of chunks) {
+		out.set(chunk, pos);
+		pos += chunk.length;
+	}
+	return out;
+}
+async function generatePlanPdfBlob(options) {
+	const pdfPixelWidth = 2480;
+	const pdfPixelHeight = 1754;
+	const jpegBlob = await canvasToBlob(await renderBlueprintSheetCanvas(options, pdfPixelWidth, pdfPixelHeight), "image/jpeg", .94);
+	const pdfBytes = buildPdfFromJpeg(new Uint8Array(await jpegBlob.arrayBuffer()), pdfPixelWidth, pdfPixelHeight, 841.89, 595.28);
+	const pdfBuffer = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength);
+	return new Blob([pdfBuffer], { type: "application/pdf" });
+}
+function downloadBlob(blob, filename) {
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
+}
 // src/components/LawnPlanner.tsx
 function describeSprinklerSector(cx, cy, r, startDeg, endDeg) {
 	const span = Math.abs(endDeg - startDeg);
@@ -17466,7 +17766,7 @@ function describeSprinklerSector(cx, cy, r, startDeg, endDeg) {
 	const y2 = cy + r * Math.sin(endRad);
 	return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${x2} ${y2} Z`;
 }
-function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, summary, onAttachToQuote, onOpenTutorial }) {
+function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, summary, onAttachToQuote, onOpenTutorial, onRegisterExportPng }) {
 	const containerRef = import_react.useRef(null);
 	const svgRef = import_react.useRef(null);
 	const [canvasSize, setCanvasSize] = import_react.useState({
@@ -17490,6 +17790,8 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 	const [isExpanded, setIsExpanded] = import_react.useState(false);
 	const [mobileInspectorOpen, setMobileInspectorOpen] = import_react.useState(false);
 	const [isCoarsePointer, setIsCoarsePointer] = import_react.useState(false);
+	const [exportingFormat, setExportingFormat] = import_react.useState(null);
+	const [exportError, setExportError] = import_react.useState(null);
 	const activeTouchesRef = import_react.useRef(/* @__PURE__ */ new Map());
 	const pinchRef = import_react.useRef(null);
 	const [polyPoints, setPolyPoints] = import_react.useState([]);
@@ -18410,22 +18712,54 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 			originalName: shape.name
 		});
 	}, []);
-	const handleDownloadSvg = () => {
+	const handleExportPlan = async (format) => {
 		const svgEl = svgRef.current;
-		if (!svgEl) return;
-		const clone = svgEl.cloneNode(true);
-		clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-		const source = new XMLSerializer().serializeToString(clone);
-		const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `plan-gazona-${summary.netLawnArea}m2.svg`;
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-		URL.revokeObjectURL(url);
+		if (!svgEl || exportingFormat) return;
+		setExportError(null);
+		setExportingFormat(format);
+		const baseName = `plan-gazona-${summary.netLawnArea}m2`;
+		try {
+			if (format === "svg") {
+				downloadBlob(generatePlanSvgBlob(svgEl, canvasSize.width, canvasSize.height), `${baseName}.svg`);
+				return;
+			}
+			const exportOptions = {
+				svgEl,
+				canvasWidth: canvasSize.width,
+				canvasHeight: canvasSize.height,
+				fieldSize,
+				summary
+			};
+			downloadBlob(format === "pdf" ? await generatePlanPdfBlob(exportOptions) : await generatePlanPngBlob(exportOptions), `${baseName}.${format}`);
+		} catch {
+			setExportError("Не удалось сформировать файл. Попробуйте другой формат или повторите попытку.");
+		} finally {
+			setExportingFormat(null);
+		}
 	};
+	import_react.useEffect(() => {
+		if (!onRegisterExportPng) return;
+		onRegisterExportPng(async () => {
+			const svgEl = svgRef.current;
+			if (!svgEl) return null;
+			return generatePlanPngBlob({
+				svgEl,
+				canvasWidth: canvasSize.width,
+				canvasHeight: canvasSize.height,
+				fieldSize,
+				summary
+			});
+		});
+		return () => {
+			onRegisterExportPng(null);
+		};
+	}, [
+		onRegisterExportPng,
+		canvasSize.width,
+		canvasSize.height,
+		fieldSize,
+		summary
+	]);
 	const renderShapeDimensions = (shape, pts, isObstacle) => {
 		if (!showDimensions || pts.length < 3) return null;
 		const signed = shape.kind === "polygon" ? polygonSignedArea(polygonToSampledPoints(shape)) : polygonSignedArea(pts);
@@ -21085,12 +21419,47 @@ function LawnPlanner({ shapes, onChangeShapes, fieldSize, onChangeFieldSize, sum
 									onClick: onAttachToQuote,
 									className: `w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#15803D] rounded-lg transition-colors cursor-pointer ${summary.netLawnArea <= 0 ? "opacity-65 hover:opacity-80" : "hover:bg-[#166534]"}`,
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Отправить чертёж на расчёт" })]
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: handleDownloadSvg,
-									disabled: shapes.length === 0,
-									className: "w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-xs font-medium text-[#2F3B34] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Скачать план с размерами (SVG)" })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "pt-1 space-y-1.5",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center justify-between text-[11px] text-[#57665E]",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Скачать чертёж с размерами" }), /* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5 text-[#57665E]" })]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "grid grid-cols-3 gap-1.5",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+													type: "button",
+													onClick: () => handleExportPlan("png"),
+													disabled: shapes.length === 0 || exportingFormat !== null,
+													title: "Скачать чертёж картинкой PNG с расчётом",
+													className: "inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-semibold text-[#141C18] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] hover:border-[#15803D]/50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer",
+													children: [exportingFormat === "png" ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-3.5 h-3.5 animate-spin text-[#15803D]" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Image$1, { className: "w-3.5 h-3.5 text-[#15803D]" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "PNG" })]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+													type: "button",
+													onClick: () => handleExportPlan("pdf"),
+													disabled: shapes.length === 0 || exportingFormat !== null,
+													title: "Скачать чертёж в PDF (А4) с таблицей расчёта",
+													className: "inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-semibold text-[#141C18] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] hover:border-[#15803D]/50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer",
+													children: [exportingFormat === "pdf" ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-3.5 h-3.5 animate-spin text-[#0065AA]" }) : /* @__PURE__ */ import_jsx_runtime.jsx(FileText, { className: "w-3.5 h-3.5 text-[#0065AA]" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "PDF" })]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+													type: "button",
+													onClick: () => handleExportPlan("svg"),
+													disabled: shapes.length === 0 || exportingFormat !== null,
+													title: "Скачать векторный чертёж SVG",
+													className: "inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-medium text-[#57665E] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] hover:text-[#141C18] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer",
+													children: [exportingFormat === "svg" ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-3.5 h-3.5 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "SVG" })]
+												})
+											]
+										}),
+										exportError && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-[11px] text-[#B91C1C] leading-snug",
+											children: exportError
+										})
+									]
 								})]
 							})]
 						})]
@@ -22313,25 +22682,102 @@ function QuoteVideoSection({ summary, onFocusForm }) {
 	});
 }
 // src/components/QuoteSection.tsx
-function QuoteSection({ shapes, fieldSize, summary, onOpenPrivacyPolicy, onGoToPlanner }) {
+var ALLOWED_TILDA_ORIGINS = ["https://avpoliv.ru", "https://www.avpoliv.ru"];
+function blobToDataUrl(blob) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			if (typeof reader.result === "string") resolve(reader.result);
+			else reject(/* @__PURE__ */ new Error("Failed to encode file"));
+		};
+		reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to read file"));
+		reader.readAsDataURL(blob);
+	});
+}
+function QuoteSection({ shapes, fieldSize, summary, getPlanPngBlob, onOpenPrivacyPolicy, onGoToPlanner }) {
 	const [name, setName] = import_react.useState("");
 	const [phone, setPhone] = import_react.useState("");
 	const [waterSource, setWaterSource] = import_react.useState("Скважина");
 	const [comment, setComment] = import_react.useState("");
 	const [error, setError] = import_react.useState(null);
+	const [submitting, setSubmitting] = import_react.useState(false);
 	const [submitted, setSubmitted] = import_react.useState(false);
+	const [submittedNote, setSubmittedNote] = import_react.useState(null);
+	const tildaOriginRef = import_react.useRef(null);
+	const pendingTildaRequestsRef = import_react.useRef(/* @__PURE__ */ new Map());
+	import_react.useEffect(() => {
+		if (typeof window === "undefined" || window.parent === window) return;
+		const handleMessage = (event) => {
+			if (event.source !== window.parent) return;
+			if (!ALLOWED_TILDA_ORIGINS.includes(event.origin)) return;
+			const data = event.data;
+			if (!data || typeof data.type !== "string") return;
+			if (data.type === "AVPOLIV_BRIDGE_PONG") {
+				tildaOriginRef.current = event.origin;
+				return;
+			}
+			if (data.type === "AVPOLIV_SUBMIT_RESULT" && typeof data.requestId === "string") {
+				const resolver = pendingTildaRequestsRef.current.get(data.requestId);
+				if (resolver) {
+					pendingTildaRequestsRef.current.delete(data.requestId);
+					resolver({
+						ok: Boolean(data.ok),
+						error: typeof data.error === "string" ? data.error : void 0,
+						fileUploaded: Boolean(data.fileUploaded),
+						reason: typeof data.reason === "string" ? data.reason : void 0
+					});
+				}
+			}
+		};
+		window.addEventListener("message", handleMessage);
+		let refOrigin = null;
+		try {
+			if (document.referrer) {
+				const parsed = new URL(document.referrer).origin;
+				if (ALLOWED_TILDA_ORIGINS.includes(parsed)) refOrigin = parsed;
+			}
+		} catch {}
+		const targets = refOrigin ? [refOrigin] : ALLOWED_TILDA_ORIGINS;
+		const sendPing = () => {
+			if (tildaOriginRef.current) return;
+			for (const target of targets) try {
+				window.parent.postMessage({ type: "AVPOLIV_BRIDGE_PING" }, target);
+			} catch {}
+		};
+		sendPing();
+		const retryTimers = [
+			500,
+			1500,
+			3e3
+		].map((delay) => window.setTimeout(sendPing, delay));
+		return () => {
+			retryTimers.forEach((t) => window.clearTimeout(t));
+			window.removeEventListener("message", handleMessage);
+		};
+	}, []);
 	const hasLawnDrawing = summary.netLawnArea > 0 && shapes.some((s) => s.zoneType === "lawn");
 	import_react.useEffect(() => {
 		if (hasLawnDrawing && error?.includes("пустой холст")) setError(null);
 	}, [hasLawnDrawing, error]);
-	const handleSubmit = (e) => {
+	const shapeSummaries = shapes.map((s) => {
+		const edges = s.kind === "rect" ? shapeEdges({
+			...s,
+			kind: "polygon",
+			points: rectToPoints(s)
+		}) : s.kind === "polygon" ? shapeEdges(s) : [];
+		const dimText = s.kind === "rect" ? `${formatMeters(s.width)} × ${formatMeters(s.height)}` : s.kind === "circle" ? `R ${formatMeters(s.radius)}` : s.kind === "tree" ? `Крона Ø ${formatMeters(s.radius * 2)}` : `${edges.length} сторон (${edges.slice(0, 6).map((e) => formatMeters(e.length)).join(" · ")}${edges.length > 6 ? "…" : ""})`;
+		return `${s.name}: ${dimText} · ${formatArea(getEffectiveShapeArea(s, shapes))}`;
+	});
+	const handleSubmit = async (e) => {
 		e.preventDefault();
+		if (submitting) return;
 		if (!hasLawnDrawing) {
 			setError("Сначала нарисуйте проект газона в конструкторе — пустой холст нельзя отправить на расчёт.");
 			return;
 		}
 		const trimmedName = name.trim();
-		const digits = phone.replace(/\D/g, "");
+		const trimmedPhone = phone.trim();
+		const digits = trimmedPhone.replace(/\D/g, "");
 		if (trimmedName.length < 2) {
 			setError("Укажите ваше имя (минимум 2 символа).");
 			return;
@@ -22341,7 +22787,137 @@ function QuoteSection({ shapes, fieldSize, summary, onOpenPrivacyPolicy, onGoToP
 			return;
 		}
 		setError(null);
-		setSubmitted(true);
+		setSubmittedNote(null);
+		setSubmitting(true);
+		try {
+			const sotki = roundTo(summary.netLawnArea / 100, 2);
+			const rotaryCount = summary.sprinklers.filter((sp) => sp.kind === "rotary").length;
+			const sprayCount = summary.sprinklers.length - rotaryCount;
+			if (typeof window !== "undefined" && window.parent !== window && tildaOriginRef.current) {
+				const targetOrigin = tildaOriginRef.current;
+				const commentsText = [
+					`Источник воды: ${waterSource}`,
+					comment.trim() ? `Комментарий: ${comment.trim()}` : "",
+					`Чистая площадь полива: ${summary.netLawnArea} м² (${sotki} сот.)`,
+					`Суммарный периметр: ${summary.totalPerimeter} м`,
+					`Дождеватели: ${summary.sprinklers.length} шт. (${summary.zonesCount} зон · роторных: ${rotaryCount}, веерных: ${sprayCount})`,
+					`Расход воды: ${summary.flowRateM3h} м³/ч`,
+					`Размер холста: ${fieldSize.width} × ${fieldSize.height} м`,
+					shapeSummaries.length > 0 ? `Контуры: ${shapeSummaries.join(" | ")}` : ""
+				].filter(Boolean).join("\n");
+				let fileDataUrl;
+				let filename;
+				if (getPlanPngBlob) try {
+					const pngBlob = await getPlanPngBlob();
+					if (pngBlob) {
+						fileDataUrl = await blobToDataUrl(pngBlob);
+						filename = `plan-gazona-${summary.netLawnArea}m2.png`;
+					}
+				} catch {}
+				const requestId = `avp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+				const tildaResult = await new Promise((resolve) => {
+					const timer = window.setTimeout(() => {
+						pendingTildaRequestsRef.current.delete(requestId);
+						resolve({
+							ok: false,
+							error: "Форма на странице avpoliv.ru не ответила вовремя. Попробуйте ещё раз."
+						});
+					}, 3e4);
+					pendingTildaRequestsRef.current.set(requestId, (res) => {
+						window.clearTimeout(timer);
+						resolve(res);
+					});
+					window.parent.postMessage({
+						type: "AVPOLIV_SUBMIT_LEAD",
+						requestId,
+						payload: {
+							name: trimmedName,
+							phone: trimmedPhone,
+							comments: commentsText,
+							filename,
+							mimeType: "image/png",
+							fileDataUrl
+						}
+					}, targetOrigin);
+				});
+				if (tildaResult.ok) {
+					setSubmitted(true);
+					if (tildaResult.fileUploaded) setSubmittedNote("Чертёж в формате PNG автоматически прикреплён к заявке.");
+					else if (tildaResult.reason === "upwidget_key_missing") setSubmittedNote("Заявка с параметрами расчёта отправлена (для автоприкрепления файла в Тильде нужно указать ключ виджета загрузки).");
+					return;
+				}
+				setError(tildaResult.error || "Не удалось отправить заявку через форму сайта. Проверьте настройки формы на странице.");
+				return;
+			}
+			let shouldFallbackToStaticRelay = typeof window !== "undefined" && (window.location.hostname.endsWith("github.io") || window.location.protocol === "file:") && true;
+			if (!shouldFallbackToStaticRelay) {
+				const endpoint = "/api/quote-request";
+				try {
+					const apiRes = await fetch(endpoint, {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							name: trimmedName,
+							phone: trimmedPhone,
+							waterSource,
+							comment: comment.trim(),
+							fieldSize,
+							shapes
+						})
+					});
+					const apiData = await apiRes.json().catch(() => ({}));
+					if (apiRes.ok && apiData.ok) {
+						setSubmitted(true);
+						return;
+					}
+					if (apiRes.status === 400 || apiRes.status === 429) {
+						setError(apiData.error || "Не удалось отправить заявку. Проверьте заполненные поля.");
+						return;
+					}
+					if (apiRes.status === 503 || apiRes.status === 404 || apiRes.status === 405 || apiData.code === "SMTP_NOT_CONFIGURED" || apiData.code === "SMTP_SEND_FAILED") shouldFallbackToStaticRelay = true;
+					else shouldFallbackToStaticRelay = true;
+				} catch {
+					shouldFallbackToStaticRelay = true;
+				}
+			}
+			if (shouldFallbackToStaticRelay) {
+				const relayRes = await fetch("https://formsubmit.co/ajax/avpoliv@mail.ru", {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						Accept: "application/json"
+					},
+					body: JSON.stringify({
+						_subject: `Заявка AVpoliv.ru — ${trimmedName} (${summary.netLawnArea} м²)`,
+						_template: "table",
+						Имя: trimmedName,
+						Телефон: trimmedPhone,
+						Источник_водоснабжения: waterSource,
+						Комментарий: comment.trim() || "—",
+						Чистая_площадь_полива: `${summary.netLawnArea} м² (${sotki} сот.)`,
+						Суммарный_периметр: `${summary.totalPerimeter} м`,
+						Дождеватели: `${summary.sprinklers.length} шт. (${summary.zonesCount} зон · роторных: ${rotaryCount}, веерных: ${sprayCount})`,
+						Расход_воды: `${summary.flowRateM3h} м³/ч`,
+						Размер_холста: `${fieldSize.width} × ${fieldSize.height} м`,
+						Контуры_на_чертеже: shapeSummaries.join(" | ")
+					})
+				});
+				const relayData = await relayRes.json().catch(() => ({}));
+				if (relayRes.ok && (relayData.success === true || relayData.success === "true")) {
+					setSubmitted(true);
+					return;
+				}
+				if (typeof relayData.message === "string" && /activat/i.test(relayData.message)) {
+					setError("На почту avpoliv@mail.ru отправлено письмо для однократной активации формы. Откройте его, нажмите «Activate Form», после чего все заявки будут приходить автоматически.");
+					return;
+				}
+				throw new Error(relayData.message || "Relay failed");
+			}
+		} catch {
+			setError("Не удалось отправить заявку автоматически. Попробуйте ещё раз или отправьте запрос напрямую на avpoliv@mail.ru.");
+		} finally {
+			setSubmitting(false);
+		}
 	};
 	const nameInputRef = import_react.useRef(null);
 	const focusQuoteForm = () => {
@@ -22595,6 +23171,10 @@ function QuoteSection({ shapes, fieldSize, summary, onOpenPrivacyPolicy, onGoToP
 											" в ближайшее время."
 										]
 									}),
+									submittedNote && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-xs text-[#15803D] font-medium mb-4",
+										children: submittedNote
+									}),
 									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setSubmitted(false),
@@ -22674,13 +23254,21 @@ function QuoteSection({ shapes, fieldSize, summary, onOpenPrivacyPolicy, onGoToP
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "pt-1 flex flex-wrap items-center gap-4",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "submit",
-										className: "px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer",
-										children: "Получить расчёт с чертежом"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										disabled: submitting,
+										className: "inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-65 disabled:cursor-wait rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer",
+										children: [submitting && /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: submitting ? "Отправляем заявку..." : "Получить расчёт с чертежом" })]
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 										className: "text-xs text-[#57665E]",
-										children: "Бесплатный расчёт по вашему эскизу за 1 рабочий день"
+										children: [
+											"Заявка и параметры чертежа придут на почту",
+											" ",
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-mono-tech font-medium text-[#2F3B34]",
+												children: "avpoliv@mail.ru"
+											})
+										]
 									})]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
@@ -25062,6 +25650,14 @@ function App() {
 	const [tutorialOpen, setTutorialOpen] = import_react.useState(false);
 	const [privacyOpen, setPrivacyOpen] = import_react.useState(false);
 	const [emptyPlanReminderOpen, setEmptyPlanReminderOpen] = import_react.useState(false);
+	const exportPngRef = import_react.useRef(null);
+	const registerExportPng = import_react.useCallback((exporter) => {
+		exportPngRef.current = exporter;
+	}, []);
+	const getPlanPngBlob = import_react.useCallback(async () => {
+		if (!exportPngRef.current) return null;
+		return exportPngRef.current();
+	}, []);
 	import_react.useEffect(() => {
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -25116,13 +25712,15 @@ function App() {
 						onChangeFieldSize: setFieldSize,
 						summary,
 						onAttachToQuote: handleAttemptQuoteNavigation,
-						onOpenTutorial: () => setTutorialOpen(true)
+						onOpenTutorial: () => setTutorialOpen(true),
+						onRegisterExportPng: registerExportPng
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx(EngineeringSection, {}),
 					/* @__PURE__ */ import_jsx_runtime.jsx(QuoteSection, {
 						shapes,
 						fieldSize,
 						summary,
+						getPlanPngBlob,
 						onOpenPrivacyPolicy: () => setPrivacyOpen(true),
 						onGoToPlanner: () => {
 							scrollToSection("planner");

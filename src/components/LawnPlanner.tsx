@@ -6,7 +6,10 @@ import {
   Droplets,
   Eraser,
   Expand,
+  FileText,
   Grid3X3,
+  Image as ImageIcon,
+  Loader2,
   Maximize2,
   MousePointer2,
   Pencil,
@@ -67,6 +70,13 @@ import {
   shapeSupportsCurves,
   translateShape,
 } from '../utils/geometry';
+import {
+  downloadBlob,
+  generatePlanPdfBlob,
+  generatePlanPngBlob,
+  generatePlanSvgBlob,
+  PlanExportFormat,
+} from '../utils/planExport';
 
 interface LawnPlannerProps {
   shapes: LawnShape[];
@@ -76,6 +86,7 @@ interface LawnPlannerProps {
   summary: SiteSummary;
   onAttachToQuote: () => void;
   onOpenTutorial: () => void;
+  onRegisterExportPng?: (exporter: (() => Promise<Blob | null>) | null) => void;
 }
 
 type DragState =
@@ -160,6 +171,7 @@ export function LawnPlanner({
   summary,
   onAttachToQuote,
   onOpenTutorial,
+  onRegisterExportPng,
 }: LawnPlannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -185,6 +197,9 @@ export function LawnPlanner({
   const [isExpanded, setIsExpanded] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [isCoarsePointer, setIsCoarsePointer] = useState(false);
+  const [exportingFormat, setExportingFormat] =
+    useState<PlanExportFormat | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   // Active touch tracking for pinch-zoom and two-finger pan
   const activeTouchesRef = useRef<Map<number, Point>>(new Map());
@@ -1408,24 +1423,65 @@ export function LawnPlanner({
     });
   }, []);
 
-  // Download clean vector SVG blueprint
-  const handleDownloadSvg = () => {
+  // Download blueprint in PNG, PDF, or SVG format
+  const handleExportPlan = async (format: PlanExportFormat) => {
     const svgEl = svgRef.current;
-    if (!svgEl) return;
-    const clone = svgEl.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    const serializer = new XMLSerializer();
-    const source = serializer.serializeToString(clone);
-    const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `plan-gazona-${summary.netLawnArea}m2.svg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    if (!svgEl || exportingFormat) return;
+    setExportError(null);
+    setExportingFormat(format);
+
+    const baseName = `plan-gazona-${summary.netLawnArea}m2`;
+    try {
+      if (format === 'svg') {
+        const blob = generatePlanSvgBlob(
+          svgEl,
+          canvasSize.width,
+          canvasSize.height
+        );
+        downloadBlob(blob, `${baseName}.svg`);
+        return;
+      }
+
+      const exportOptions = {
+        svgEl,
+        canvasWidth: canvasSize.width,
+        canvasHeight: canvasSize.height,
+        fieldSize,
+        summary,
+      };
+
+      const blob =
+        format === 'pdf'
+          ? await generatePlanPdfBlob(exportOptions)
+          : await generatePlanPngBlob(exportOptions);
+
+      downloadBlob(blob, `${baseName}.${format}`);
+    } catch {
+      setExportError(
+        'Не удалось сформировать файл. Попробуйте другой формат или повторите попытку.'
+      );
+    } finally {
+      setExportingFormat(null);
+    }
   };
+
+  useEffect(() => {
+    if (!onRegisterExportPng) return;
+    onRegisterExportPng(async () => {
+      const svgEl = svgRef.current;
+      if (!svgEl) return null;
+      return generatePlanPngBlob({
+        svgEl,
+        canvasWidth: canvasSize.width,
+        canvasHeight: canvasSize.height,
+        fieldSize,
+        summary,
+      });
+    });
+    return () => {
+      onRegisterExportPng(null);
+    };
+  }, [onRegisterExportPng, canvasSize.width, canvasSize.height, fieldSize, summary]);
 
   // Render CAD edge dimensions for any polygon or rectangle
   const renderShapeDimensions = (
@@ -5057,15 +5113,63 @@ export function LawnPlanner({
                   <span>Отправить чертёж на расчёт</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleDownloadSvg}
-                  disabled={shapes.length === 0}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 text-xs font-medium text-[#2F3B34] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Скачать план с размерами (SVG)</span>
-                </button>
+                <div className="pt-1 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-[#57665E]">
+                    <span>Скачать чертёж с размерами</span>
+                    <Download className="w-3.5 h-3.5 text-[#57665E]" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleExportPlan('png')}
+                      disabled={shapes.length === 0 || exportingFormat !== null}
+                      title="Скачать чертёж картинкой PNG с расчётом"
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-semibold text-[#141C18] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] hover:border-[#15803D]/50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+                    >
+                      {exportingFormat === 'png' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#15803D]" />
+                      ) : (
+                        <ImageIcon className="w-3.5 h-3.5 text-[#15803D]" />
+                      )}
+                      <span>PNG</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleExportPlan('pdf')}
+                      disabled={shapes.length === 0 || exportingFormat !== null}
+                      title="Скачать чертёж в PDF (А4) с таблицей расчёта"
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-semibold text-[#141C18] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] hover:border-[#15803D]/50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+                    >
+                      {exportingFormat === 'pdf' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0065AA]" />
+                      ) : (
+                        <FileText className="w-3.5 h-3.5 text-[#0065AA]" />
+                      )}
+                      <span>PDF</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleExportPlan('svg')}
+                      disabled={shapes.length === 0 || exportingFormat !== null}
+                      title="Скачать векторный чертёж SVG"
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-medium text-[#57665E] bg-white border border-[#DCE2D8] hover:bg-[#EEF1EC] hover:text-[#141C18] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+                    >
+                      {exportingFormat === 'svg' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5" />
+                      )}
+                      <span>SVG</span>
+                    </button>
+                  </div>
+                  {exportError && (
+                    <p className="text-[11px] text-[#B91C1C] leading-snug">
+                      {exportError}
+                    </p>
+                  )}
+                </div>
               </div>
             </aside>
           </div>

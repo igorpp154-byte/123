@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { GoogleGenAI } from '@google/genai';
 import express from 'express';
 import fs from 'fs';
+import nodemailer from 'nodemailer';
 import path from 'path';
 import { QUOTE_VIDEO_CHAPTERS } from './src/data/quoteVideoScript.ts';
 import {
@@ -9,6 +10,18 @@ import {
   type TutorialChapterDef,
   type TutorialCueDef,
 } from './src/data/tutorialScript.ts';
+import type { LawnShape, Point, SiteSummary } from './src/types/planner.ts';
+import {
+  buildTreeCanopyPath,
+  calculateSiteSummary,
+  formatArea,
+  formatMeters,
+  getEffectiveShapeArea,
+  polygonToSvgPath,
+  rectToPoints,
+  roundTo,
+  shapeEdges,
+} from './src/utils/geometry.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const SAMPLE_RATE = 24000;
@@ -642,9 +655,256 @@ async function getOrSynthesizeChapter(
   return loaded;
 }
 
+const ALLOWED_WATER_SOURCES = new Set([
+  'Скважина',
+  'Водопровод',
+  'Накопительная ёмкость',
+]);
+
+const quoteRateBuckets = new Map<string, number[]>();
+const QUOTE_RATE_WINDOW_MS = 10 * 60 * 1000;
+const QUOTE_RATE_MAX = 5;
+
+function isQuoteRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const recent = (quoteRateBuckets.get(ip) ?? []).filter(
+    (ts) => now - ts < QUOTE_RATE_WINDOW_MS
+  );
+  if (recent.length >= QUOTE_RATE_MAX) {
+    quoteRateBuckets.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  quoteRateBuckets.set(ip, recent);
+  return false;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function stripHeaderControls(text: string): string {
+  return text.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
+}
+
+function isFiniteCoord(n: unknown, min = -50, max = 300): n is number {
+  return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
+}
+
+function sanitizeShapes(raw: unknown): LawnShape[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 100) {
+    return null;
+  }
+  const out: LawnShape[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i] as Record<string, unknown> | null;
+    if (!item || typeof item !== 'object') return null;
+
+    const kind = item.kind;
+    const zoneType = item.zoneType;
+    if (
+      zoneType !== 'lawn' &&
+      zoneType !== 'obstacle' &&
+      zoneType !== 'tree'
+    ) {
+      return null;
+    }
+
+    const obstacleKind =
+      item.obstacleKind === 'house' || item.obstacleKind === 'path'
+        ? item.obstacleKind
+        : undefined;
+    const id =
+      typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim().slice(0, 64)
+        : `shape-${i + 1}`;
+    const name =
+      typeof item.name === 'string' && item.name.trim()
+        ? stripHeaderControls(item.name).slice(0, 80)
+        : `Контур ${i + 1}`;
+
+    if (
+      kind === 'rect' &&
+      (zoneType === 'lawn' || zoneType === 'obstacle') &&
+      isFiniteCoord(item.x) &&
+      isFiniteCoord(item.y) &&
+      isFiniteCoord(item.width, 0.1, 250) &&
+      isFiniteCoord(item.height, 0.1, 250)
+    ) {
+      out.push({
+        id,
+        kind: 'rect',
+        zoneType,
+        ...(obstacleKind ? { obstacleKind } : {}),
+        name,
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        height: item.height,
+      });
+      continue;
+    }
+
+    if (
+      kind === 'circle' &&
+      (zoneType === 'lawn' || zoneType === 'obstacle') &&
+      isFiniteCoord(item.cx) &&
+      isFiniteCoord(item.cy) &&
+      isFiniteCoord(item.radius, 0.1, 150)
+    ) {
+      out.push({
+        id,
+        kind: 'circle',
+        zoneType,
+        ...(obstacleKind ? { obstacleKind } : {}),
+        name,
+        cx: item.cx,
+        cy: item.cy,
+        radius: item.radius,
+      });
+      continue;
+    }
+
+    if (
+      kind === 'tree' &&
+      zoneType === 'tree' &&
+      isFiniteCoord(item.cx) &&
+      isFiniteCoord(item.cy) &&
+      isFiniteCoord(item.radius, 0.1, 50)
+    ) {
+      out.push({
+        id,
+        kind: 'tree',
+        zoneType: 'tree',
+        name,
+        cx: item.cx,
+        cy: item.cy,
+        radius: item.radius,
+      });
+      continue;
+    }
+
+    if (
+      kind === 'polygon' &&
+      (zoneType === 'lawn' || zoneType === 'obstacle') &&
+      Array.isArray(item.points) &&
+      item.points.length >= 3 &&
+      item.points.length <= 200
+    ) {
+      const pts: Point[] = [];
+      for (const p of item.points) {
+        if (
+          !p ||
+          typeof p !== 'object' ||
+          !isFiniteCoord((p as Point).x) ||
+          !isFiniteCoord((p as Point).y)
+        ) {
+          return null;
+        }
+        pts.push({ x: (p as Point).x, y: (p as Point).y });
+      }
+      let edgeCurves: (Point | null)[] | undefined;
+      if (Array.isArray(item.edgeCurves)) {
+        edgeCurves = item.edgeCurves.slice(0, pts.length).map((cp) => {
+          if (
+            cp &&
+            typeof cp === 'object' &&
+            isFiniteCoord((cp as Point).x) &&
+            isFiniteCoord((cp as Point).y)
+          ) {
+            return { x: (cp as Point).x, y: (cp as Point).y };
+          }
+          return null;
+        });
+      }
+      out.push({
+        id,
+        kind: 'polygon',
+        zoneType,
+        ...(obstacleKind ? { obstacleKind } : {}),
+        name,
+        points: pts,
+        ...(edgeCurves ? { edgeCurves } : {}),
+      });
+      continue;
+    }
+
+    return null;
+  }
+  return out;
+}
+
+function buildLeadPlanSvg(
+  shapes: LawnShape[],
+  fieldSize: { width: number; height: number },
+  summary: SiteSummary
+): string {
+  const rank = { lawn: 0, obstacle: 1, tree: 2 };
+  const ordered = [...shapes].sort(
+    (a, b) => rank[a.zoneType] - rank[b.zoneType]
+  );
+
+  const shapeSvgParts = ordered
+    .map((s) => {
+      const isObs = s.zoneType === 'obstacle';
+      const fill = isObs ? '#CBD5E1' : 'rgba(21, 128, 61, 0.22)';
+      const stroke = isObs ? '#475569' : '#15803D';
+
+      if (s.kind === 'rect') {
+        return `<rect x="${s.x}" y="${s.y}" width="${s.width}" height="${s.height}" fill="${fill}" stroke="${stroke}" stroke-width="0.2" />`;
+      }
+      if (s.kind === 'circle') {
+        return `<circle cx="${s.cx}" cy="${s.cy}" r="${s.radius}" fill="${fill}" stroke="${stroke}" stroke-width="0.2" />`;
+      }
+      if (s.kind === 'tree') {
+        const canopyD = buildTreeCanopyPath(s.cx, s.cy, s.radius);
+        const trunkR = Math.max(0.14, Math.min(0.32, s.radius * 0.12));
+        return `<g><path d="${canopyD}" fill="rgba(22, 163, 74, 0.22)" stroke="#166534" stroke-width="0.2" /><circle cx="${s.cx}" cy="${s.cy}" r="${trunkR}" fill="#78350F" /></g>`;
+      }
+      const d = polygonToSvgPath(s.points, s.edgeCurves);
+      return `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="0.2" stroke-linejoin="round" />`;
+    })
+    .join('\n    ');
+
+  const sprinklerSvgParts = summary.sprinklers
+    .map((sp) => {
+      const sweep = Math.abs(sp.endAngle - sp.startAngle);
+      if (sweep >= 359) {
+        return `<g><circle cx="${sp.x}" cy="${sp.y}" r="${sp.radius}" fill="rgba(14, 165, 233, 0.10)" stroke="#0284C7" stroke-width="0.1" stroke-dasharray="0.35 0.25" /><circle cx="${sp.x}" cy="${sp.y}" r="0.22" fill="#0284C7" stroke="#FFFFFF" stroke-width="0.08" /></g>`;
+      }
+      const a1 = (sp.startAngle * Math.PI) / 180;
+      const a2 = (sp.endAngle * Math.PI) / 180;
+      const x1 = roundTo(sp.x + sp.radius * Math.cos(a1), 3);
+      const y1 = roundTo(sp.y + sp.radius * Math.sin(a1), 3);
+      const x2 = roundTo(sp.x + sp.radius * Math.cos(a2), 3);
+      const y2 = roundTo(sp.y + sp.radius * Math.sin(a2), 3);
+      const largeArc = sweep > 180 ? 1 : 0;
+      const d = `M ${sp.x} ${sp.y} L ${x1} ${y1} A ${sp.radius} ${sp.radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+      return `<g><path d="${d}" fill="rgba(14, 165, 233, 0.12)" stroke="#0284C7" stroke-width="0.1" stroke-dasharray="0.35 0.25" /><circle cx="${sp.x}" cy="${sp.y}" r="0.22" fill="#0284C7" stroke="#FFFFFF" stroke-width="0.08" /></g>`;
+    })
+    .join('\n    ');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fieldSize.width} ${fieldSize.height}" width="1200" height="${Math.round((1200 * fieldSize.height) / fieldSize.width)}">
+  <rect x="0" y="0" width="${fieldSize.width}" height="${fieldSize.height}" fill="#FCFDFB" stroke="#DCE2D8" stroke-width="0.2" />
+  <g id="shapes">
+    ${shapeSvgParts}
+  </g>
+  <g id="sprinklers">
+    ${sprinklerSvgParts}
+  </g>
+</svg>`;
+}
+
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '512kb' }));
 
   const createChapterHandler =
     (kind: ScriptKind, defaultVoice: string) =>
@@ -696,6 +956,203 @@ async function startServer() {
 
   app.post('/api/tutorial-chapter', createChapterHandler('tutorial', 'Kore'));
   app.post('/api/quote-video-chapter', createChapterHandler('quote', 'Charon'));
+
+  app.post('/api/quote-request', async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (isQuoteRateLimited(clientIp)) {
+      res.status(429).json({
+        error:
+          'Слишком много отправок подряд. Пожалуйста, подождите несколько минут перед повторной заявкой.',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawName = typeof body.name === 'string' ? stripHeaderControls(body.name) : '';
+    const rawPhone = typeof body.phone === 'string' ? stripHeaderControls(body.phone) : '';
+    const rawWaterSource =
+      typeof body.waterSource === 'string' ? body.waterSource.trim() : '';
+    const rawComment =
+      typeof body.comment === 'string' ? body.comment.trim().slice(0, 1000) : '';
+
+    const phoneDigits = rawPhone.replace(/\D/g, '');
+    if (rawName.length < 2 || rawName.length > 100) {
+      res.status(400).json({ error: 'Укажите корректное имя (от 2 до 100 символов).' });
+      return;
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15 || rawPhone.length > 28) {
+      res.status(400).json({ error: 'Введите корректный номер телефона для связи.' });
+      return;
+    }
+    if (!ALLOWED_WATER_SOURCES.has(rawWaterSource)) {
+      res.status(400).json({ error: 'Выберите корректный источник водоснабжения.' });
+      return;
+    }
+
+    const fieldSizeRaw = body.fieldSize as { width?: unknown; height?: unknown } | undefined;
+    if (
+      !fieldSizeRaw ||
+      !isFiniteCoord(fieldSizeRaw.width, 5, 200) ||
+      !isFiniteCoord(fieldSizeRaw.height, 5, 200)
+    ) {
+      res.status(400).json({ error: 'Некорректный размер поля чертежа.' });
+      return;
+    }
+    const fieldSize = {
+      width: fieldSizeRaw.width,
+      height: fieldSizeRaw.height,
+    };
+
+    const validatedShapes = sanitizeShapes(body.shapes);
+    if (!validatedShapes) {
+      res.status(400).json({
+        error: 'Чертёж участка пуст или содержит некорректные фигуры.',
+      });
+      return;
+    }
+
+    const summary = calculateSiteSummary(validatedShapes);
+    if (
+      summary.netLawnArea <= 0 ||
+      !validatedShapes.some((s) => s.zoneType === 'lawn')
+    ) {
+      res.status(400).json({
+        error:
+          'Сначала нарисуйте проект газона в конструкторе — пустой холст нельзя отправить на расчёт.',
+      });
+      return;
+    }
+
+    const smtpUser = process.env.SMTP_USER?.trim();
+    const smtpPass = process.env.SMTP_PASS?.trim();
+    if (!smtpUser || !smtpPass) {
+      res.status(503).json({
+        error:
+          'Серверная отправка через SMTP пока не настроена (укажите SMTP_USER и SMTP_PASS в настройках Secrets).',
+        code: 'SMTP_NOT_CONFIGURED',
+      });
+      return;
+    }
+
+    const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.mail.ru';
+    const smtpPort = Number(process.env.SMTP_PORT) || 465;
+    const smtpSecure = (process.env.SMTP_SECURE ?? 'true') !== 'false';
+    const leadsTo = process.env.LEADS_EMAIL_TO?.trim() || 'avpoliv@mail.ru';
+
+    const shapeDescriptions = validatedShapes.map((s) => {
+      const edges =
+        s.kind === 'rect'
+          ? shapeEdges({
+              ...s,
+              kind: 'polygon',
+              points: rectToPoints(s),
+            })
+          : s.kind === 'polygon'
+            ? shapeEdges(s)
+            : [];
+      const dimText =
+        s.kind === 'rect'
+          ? `${formatMeters(s.width)} × ${formatMeters(s.height)}`
+          : s.kind === 'circle'
+            ? `R ${formatMeters(s.radius)}`
+            : s.kind === 'tree'
+              ? `Крона Ø ${formatMeters(s.radius * 2)}`
+              : `${edges.length} сторон (${edges
+                  .slice(0, 6)
+                  .map((e) => formatMeters(e.length))
+                  .join(' · ')}${edges.length > 6 ? '…' : ''})`;
+      const areaText = formatArea(getEffectiveShapeArea(s, validatedShapes));
+      return { name: s.name, dimText, areaText };
+    });
+
+    const sotki = roundTo(summary.netLawnArea / 100, 2);
+    const rotaryCount = summary.sprinklers.filter((sp) => sp.kind === 'rotary').length;
+    const sprayCount = summary.sprinklers.length - rotaryCount;
+    const headsBreakdown = `роторных: ${rotaryCount} шт., веерных: ${sprayCount} шт.`;
+    const planSvg = buildLeadPlanSvg(validatedShapes, fieldSize, summary);
+
+    const htmlBody = `
+      <div style="font-family: Arial, sans-serif; color: #141C18; max-width: 680px; line-height: 1.5;">
+        <h2 style="color: #15803D; margin-bottom: 12px;">Новая заявка с сайта AVpoliv.ru</h2>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px;">
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6; width: 210px;"><strong>Имя клиента</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${escapeHtml(rawName)}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Телефон</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${escapeHtml(rawPhone)}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Водоисточник</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${escapeHtml(rawWaterSource)}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Комментарий</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${rawComment ? escapeHtml(rawComment).replace(/\n/g, '<br>') : '—'}</td></tr>
+        </table>
+        <h3 style="margin-bottom: 8px;">Параметры по чертежу</h3>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px;">
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6; width: 210px;"><strong>Чистая площадь полива</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${summary.netLawnArea} м² (${sotki} сот.)</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Суммарный периметр</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${summary.totalPerimeter} м</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Дождевателей (предв.)</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${summary.sprinklers.length} шт. (${summary.zonesCount} зон, ${headsBreakdown})</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Расчётный расход воды</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${summary.flowRateM3h} м³/ч</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #DCE2D8; background: #F7F8F6;"><strong>Размер холста</strong></td><td style="padding: 8px; border: 1px solid #DCE2D8;">${fieldSize.width} × ${fieldSize.height} м</td></tr>
+        </table>
+        <h3 style="margin-bottom: 8px;">Контуры на чертеже</h3>
+        <ul style="padding-left: 18px; margin-top: 0;">
+          ${shapeDescriptions
+            .map(
+              (d) =>
+                `<li><strong>${escapeHtml(d.name)}</strong>: ${escapeHtml(d.dimText)} · ${escapeHtml(d.areaText)}</li>`
+            )
+            .join('')}
+        </ul>
+        <p style="font-size: 12px; color: #57665E; margin-top: 18px;">Во вложении прикреплён векторный план участка <code>avpoliv-plan.svg</code>.</p>
+      </div>
+    `;
+
+    const textBody = [
+      'Новая заявка с сайта AVpoliv.ru',
+      `Имя: ${rawName}`,
+      `Телефон: ${rawPhone}`,
+      `Источник водоснабжения: ${rawWaterSource}`,
+      `Комментарий: ${rawComment || '—'}`,
+      '',
+      `Чистая площадь полива: ${summary.netLawnArea} м² (${sotki} сот.)`,
+      `Суммарный периметр: ${summary.totalPerimeter} м`,
+      `Дождевателей: ${summary.sprinklers.length} шт. (${summary.zonesCount} зон, ${headsBreakdown})`,
+      `Расчётный расход воды: ${summary.flowRateM3h} м³/ч`,
+      '',
+      'Контуры на чертеже:',
+      ...shapeDescriptions.map((d) => `- ${d.name}: ${d.dimText} · ${d.areaText}`),
+    ].join('\n');
+
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+
+      await transporter.sendMail({
+        from: `"AVpoliv.ru — Заявки" <${smtpUser}>`,
+        to: leadsTo,
+        subject: `Заявка AVpoliv.ru — ${rawName} (${summary.netLawnArea} м²)`,
+        text: textBody,
+        html: htmlBody,
+        attachments: [
+          {
+            filename: 'avpoliv-plan.svg',
+            content: planSvg,
+            contentType: 'image/svg+xml',
+          },
+        ],
+      });
+
+      res.json({ ok: true, delivery: 'smtp' });
+    } catch (err) {
+      console.error('Failed to send quote email via SMTP:', err);
+      res.status(502).json({
+        error:
+          'Не удалось отправить письмо через SMTP-сервер. Проверьте настройки почты.',
+        code: 'SMTP_SEND_FAILED',
+      });
+    }
+  });
 
   app.get('/api/export-tilda-html', (_req, res) => {
     const exportsDir = path.resolve(import.meta.dirname, 'exports');

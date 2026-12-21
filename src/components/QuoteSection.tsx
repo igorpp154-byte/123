@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Globe, Mail, MapPin, Phone } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Globe, Loader2, Mail, MapPin, Phone } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { LawnShape, SiteSummary } from '../types/planner';
 import { QuoteVideoSection } from './QuoteVideoSection';
@@ -9,6 +9,7 @@ import {
   getEffectiveShapeArea,
   polygonToSvgPath,
   rectToPoints,
+  roundTo,
   shapeEdges,
 } from '../utils/geometry';
 
@@ -16,14 +17,33 @@ interface QuoteSectionProps {
   shapes: LawnShape[];
   fieldSize: { width: number; height: number };
   summary: SiteSummary;
+  getPlanPngBlob?: () => Promise<Blob | null>;
   onOpenPrivacyPolicy: () => void;
   onGoToPlanner: () => void;
+}
+
+const ALLOWED_TILDA_ORIGINS = ['https://avpoliv.ru', 'https://www.avpoliv.ru'];
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Failed to encode file'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(blob);
+  });
 }
 
 export function QuoteSection({
   shapes,
   fieldSize,
   summary,
+  getPlanPngBlob,
   onOpenPrivacyPolicy,
   onGoToPlanner,
 }: QuoteSectionProps) {
@@ -32,7 +52,91 @@ export function QuoteSection({
   const [waterSource, setWaterSource] = useState('Скважина');
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submittedNote, setSubmittedNote] = useState<string | null>(null);
+
+  const tildaOriginRef = useRef<string | null>(null);
+  const pendingTildaRequestsRef = useRef<
+    Map<
+      string,
+      (res: {
+        ok: boolean;
+        error?: string;
+        fileUploaded?: boolean;
+        reason?: string;
+      }) => void
+    >
+  >(new Map());
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.parent === window) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+      if (!ALLOWED_TILDA_ORIGINS.includes(event.origin)) return;
+      const data = event.data as Record<string, unknown> | null;
+      if (!data || typeof data.type !== 'string') return;
+
+      if (data.type === 'AVPOLIV_BRIDGE_PONG') {
+        tildaOriginRef.current = event.origin;
+        return;
+      }
+
+      if (
+        data.type === 'AVPOLIV_SUBMIT_RESULT' &&
+        typeof data.requestId === 'string'
+      ) {
+        const resolver = pendingTildaRequestsRef.current.get(data.requestId);
+        if (resolver) {
+          pendingTildaRequestsRef.current.delete(data.requestId);
+          resolver({
+            ok: Boolean(data.ok),
+            error: typeof data.error === 'string' ? data.error : undefined,
+            fileUploaded: Boolean(data.fileUploaded),
+            reason: typeof data.reason === 'string' ? data.reason : undefined,
+          });
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+
+    // Ping allowed parent origins to detect the Tilda T123 bridge on avpoliv.ru
+    let refOrigin: string | null = null;
+    try {
+      if (document.referrer) {
+        const parsed = new URL(document.referrer).origin;
+        if (ALLOWED_TILDA_ORIGINS.includes(parsed)) {
+          refOrigin = parsed;
+        }
+      }
+    } catch {
+      // Ignore invalid referrer
+    }
+
+    const targets = refOrigin ? [refOrigin] : ALLOWED_TILDA_ORIGINS;
+    const sendPing = () => {
+      if (tildaOriginRef.current) return;
+      for (const target of targets) {
+        try {
+          window.parent.postMessage({ type: 'AVPOLIV_BRIDGE_PING' }, target);
+        } catch {
+          // Ignore cross-origin postMessage restriction
+        }
+      }
+    };
+
+    sendPing();
+    const retryTimers = [500, 1500, 3000].map((delay) =>
+      window.setTimeout(sendPing, delay)
+    );
+
+    return () => {
+      retryTimers.forEach((t) => window.clearTimeout(t));
+      window.removeEventListener('message', handleMessage);
+    };
+  }, []);
 
   const hasLawnDrawing =
     summary.netLawnArea > 0 && shapes.some((s) => s.zoneType === 'lawn');
@@ -43,8 +147,34 @@ export function QuoteSection({
     }
   }, [hasLawnDrawing, error]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const shapeSummaries = shapes.map((s) => {
+    const edges =
+      s.kind === 'rect'
+        ? shapeEdges({
+            ...s,
+            kind: 'polygon',
+            points: rectToPoints(s),
+          })
+        : s.kind === 'polygon'
+          ? shapeEdges(s)
+          : [];
+    const dimText =
+      s.kind === 'rect'
+        ? `${formatMeters(s.width)} × ${formatMeters(s.height)}`
+        : s.kind === 'circle'
+          ? `R ${formatMeters(s.radius)}`
+          : s.kind === 'tree'
+            ? `Крона Ø ${formatMeters(s.radius * 2)}`
+            : `${edges.length} сторон (${edges
+                .slice(0, 6)
+                .map((e) => formatMeters(e.length))
+                .join(' · ')}${edges.length > 6 ? '…' : ''})`;
+    return `${s.name}: ${dimText} · ${formatArea(getEffectiveShapeArea(s, shapes))}`;
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!hasLawnDrawing) {
       setError(
         'Сначала нарисуйте проект газона в конструкторе — пустой холст нельзя отправить на расчёт.'
@@ -52,7 +182,8 @@ export function QuoteSection({
       return;
     }
     const trimmedName = name.trim();
-    const digits = phone.replace(/\D/g, '');
+    const trimmedPhone = phone.trim();
+    const digits = trimmedPhone.replace(/\D/g, '');
     if (trimmedName.length < 2) {
       setError('Укажите ваше имя (минимум 2 символа).');
       return;
@@ -61,8 +192,239 @@ export function QuoteSection({
       setError('Введите корректный номер телефона для связи.');
       return;
     }
+
     setError(null);
-    setSubmitted(true);
+    setSubmittedNote(null);
+    setSubmitting(true);
+
+    try {
+      const sotki = roundTo(summary.netLawnArea / 100, 2);
+      const rotaryCount = summary.sprinklers.filter(
+        (sp) => sp.kind === 'rotary'
+      ).length;
+      const sprayCount = summary.sprinklers.length - rotaryCount;
+
+      // Primary path when embedded on avpoliv.ru with the Tilda BF204N T123 bridge
+      if (
+        typeof window !== 'undefined' &&
+        window.parent !== window &&
+        tildaOriginRef.current
+      ) {
+        const targetOrigin = tildaOriginRef.current;
+        const commentsText = [
+          `Источник воды: ${waterSource}`,
+          comment.trim() ? `Комментарий: ${comment.trim()}` : '',
+          `Чистая площадь полива: ${summary.netLawnArea} м² (${sotki} сот.)`,
+          `Суммарный периметр: ${summary.totalPerimeter} м`,
+          `Дождеватели: ${summary.sprinklers.length} шт. (${summary.zonesCount} зон · роторных: ${rotaryCount}, веерных: ${sprayCount})`,
+          `Расход воды: ${summary.flowRateM3h} м³/ч`,
+          `Размер холста: ${fieldSize.width} × ${fieldSize.height} м`,
+          shapeSummaries.length > 0
+            ? `Контуры: ${shapeSummaries.join(' | ')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        let fileDataUrl: string | undefined;
+        let filename: string | undefined;
+        if (getPlanPngBlob) {
+          try {
+            const pngBlob = await getPlanPngBlob();
+            if (pngBlob) {
+              fileDataUrl = await blobToDataUrl(pngBlob);
+              filename = `plan-gazona-${summary.netLawnArea}m2.png`;
+            }
+          } catch {
+            // Continue sending lead text even if canvas capture fails
+          }
+        }
+
+        const requestId = `avp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const tildaResult = await new Promise<{
+          ok: boolean;
+          error?: string;
+          fileUploaded?: boolean;
+          reason?: string;
+        }>((resolve) => {
+          const timer = window.setTimeout(() => {
+            pendingTildaRequestsRef.current.delete(requestId);
+            resolve({
+              ok: false,
+              error:
+                'Форма на странице avpoliv.ru не ответила вовремя. Попробуйте ещё раз.',
+            });
+          }, 30000);
+
+          pendingTildaRequestsRef.current.set(requestId, (res) => {
+            window.clearTimeout(timer);
+            resolve(res);
+          });
+
+          window.parent.postMessage(
+            {
+              type: 'AVPOLIV_SUBMIT_LEAD',
+              requestId,
+              payload: {
+                name: trimmedName,
+                phone: trimmedPhone,
+                comments: commentsText,
+                filename,
+                mimeType: 'image/png',
+                fileDataUrl,
+              },
+            },
+            targetOrigin
+          );
+        });
+
+        if (tildaResult.ok) {
+          setSubmitted(true);
+          if (tildaResult.fileUploaded) {
+            setSubmittedNote(
+              'Чертёж в формате PNG автоматически прикреплён к заявке.'
+            );
+          } else if (tildaResult.reason === 'upwidget_key_missing') {
+            setSubmittedNote(
+              'Заявка с параметрами расчёта отправлена (для автоприкрепления файла в Тильде нужно указать ключ виджета загрузки).'
+            );
+          }
+          return;
+        }
+
+        setError(
+          tildaResult.error ||
+            'Не удалось отправить заявку через форму сайта. Проверьте настройки формы на странице.'
+        );
+        return;
+      }
+
+      const customApi = (
+        import.meta.env.VITE_LEADS_API_URL as string | undefined
+      )?.trim();
+      const isStaticHost =
+        typeof window !== 'undefined' &&
+        (window.location.hostname.endsWith('github.io') ||
+          window.location.protocol === 'file:');
+
+      let shouldFallbackToStaticRelay = isStaticHost && !customApi;
+
+      if (!shouldFallbackToStaticRelay) {
+        const endpoint = customApi
+          ? `${customApi.replace(/\/$/, '')}/api/quote-request`
+          : '/api/quote-request';
+
+        try {
+          const apiRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: trimmedName,
+              phone: trimmedPhone,
+              waterSource,
+              comment: comment.trim(),
+              fieldSize,
+              shapes,
+            }),
+          });
+
+          const apiData = (await apiRes.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+            code?: string;
+          };
+
+          if (apiRes.ok && apiData.ok) {
+            setSubmitted(true);
+            return;
+          }
+
+          if (
+            apiRes.status === 400 ||
+            apiRes.status === 429
+          ) {
+            setError(
+              apiData.error ||
+                'Не удалось отправить заявку. Проверьте заполненные поля.'
+            );
+            return;
+          }
+
+          // Fallback to static FormSubmit relay if SMTP isn't configured or endpoint isn't mounted
+          if (
+            apiRes.status === 503 ||
+            apiRes.status === 404 ||
+            apiRes.status === 405 ||
+            apiData.code === 'SMTP_NOT_CONFIGURED' ||
+            apiData.code === 'SMTP_SEND_FAILED'
+          ) {
+            shouldFallbackToStaticRelay = true;
+          } else {
+            shouldFallbackToStaticRelay = true;
+          }
+        } catch {
+          shouldFallbackToStaticRelay = true;
+        }
+      }
+
+      if (shouldFallbackToStaticRelay) {
+        const relayRes = await fetch(
+          'https://formsubmit.co/ajax/avpoliv@mail.ru',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              _subject: `Заявка AVpoliv.ru — ${trimmedName} (${summary.netLawnArea} м²)`,
+              _template: 'table',
+              Имя: trimmedName,
+              Телефон: trimmedPhone,
+              Источник_водоснабжения: waterSource,
+              Комментарий: comment.trim() || '—',
+              Чистая_площадь_полива: `${summary.netLawnArea} м² (${sotki} сот.)`,
+              Суммарный_периметр: `${summary.totalPerimeter} м`,
+              Дождеватели: `${summary.sprinklers.length} шт. (${summary.zonesCount} зон · роторных: ${rotaryCount}, веерных: ${sprayCount})`,
+              Расход_воды: `${summary.flowRateM3h} м³/ч`,
+              Размер_холста: `${fieldSize.width} × ${fieldSize.height} м`,
+              Контуры_на_чертеже: shapeSummaries.join(' | '),
+            }),
+          }
+        );
+
+        const relayData = (await relayRes.json().catch(() => ({}))) as {
+          success?: boolean | string;
+          message?: string;
+        };
+
+        if (
+          relayRes.ok &&
+          (relayData.success === true || relayData.success === 'true')
+        ) {
+          setSubmitted(true);
+          return;
+        }
+
+        if (
+          typeof relayData.message === 'string' &&
+          /activat/i.test(relayData.message)
+        ) {
+          setError(
+            'На почту avpoliv@mail.ru отправлено письмо для однократной активации формы. Откройте его, нажмите «Activate Form», после чего все заявки будут приходить автоматически.'
+          );
+          return;
+        }
+
+        throw new Error(relayData.message || 'Relay failed');
+      }
+    } catch {
+      setError(
+        'Не удалось отправить заявку автоматически. Попробуйте ещё раз или отправьте запрос напрямую на avpoliv@mail.ru.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
@@ -327,6 +689,11 @@ export function QuoteSection({
                       ({summary.sprinklers.length} дождевателей) инженеру.
                       Свяжемся с вами по номеру {phone} в ближайшее время.
                     </p>
+                    {submittedNote && (
+                      <p className="text-xs text-[#15803D] font-medium mb-4">
+                        {submittedNote}
+                      </p>
+                    )}
                     <button
                       type="button"
                       onClick={() => setSubmitted(false)}
@@ -438,12 +805,23 @@ export function QuoteSection({
                 <div className="pt-1 flex flex-wrap items-center gap-4">
                   <button
                     type="submit"
-                    className="px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    disabled={submitting}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] disabled:opacity-65 disabled:cursor-wait rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Получить расчёт с чертежом
+                    {submitting && (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    )}
+                    <span>
+                      {submitting
+                        ? 'Отправляем заявку...'
+                        : 'Получить расчёт с чертежом'}
+                    </span>
                   </button>
                   <span className="text-xs text-[#57665E]">
-                    Бесплатный расчёт по вашему эскизу за 1 рабочий день
+                    Заявка и параметры чертежа придут на почту{' '}
+                    <span className="font-mono-tech font-medium text-[#2F3B34]">
+                      avpoliv@mail.ru
+                    </span>
                   </span>
                 </div>
                 <p className="text-xs text-[#57665E]">

@@ -1,5 +1,5 @@
 import { AlertTriangle, Play, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EngineeringSection } from './components/EngineeringSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -54,6 +54,19 @@ export default function App() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [emptyPlanReminderOpen, setEmptyPlanReminderOpen] = useState(false);
+  const exportPngRef = useRef<(() => Promise<Blob | null>) | null>(null);
+
+  const registerExportPng = useCallback(
+    (exporter: (() => Promise<Blob | null>) | null) => {
+      exportPngRef.current = exporter;
+    },
+    []
+  );
+
+  const getPlanPngBlob = useCallback(async (): Promise<Blob | null> => {
+    if (!exportPngRef.current) return null;
+    return exportPngRef.current();
+  }, []);
 
   useEffect(() => {
     try {
@@ -119,6 +132,7 @@ export default function App() {
           summary={summary}
           onAttachToQuote={handleAttemptQuoteNavigation}
           onOpenTutorial={() => setTutorialOpen(true)}
+          onRegisterExportPng={registerExportPng}
         />
 
         <EngineeringSection />
@@ -127,6 +141,7 @@ export default function App() {
           shapes={shapes}
           fieldSize={fieldSize}
           summary={summary}
+          getPlanPngBlob={getPlanPngBlob}
           onOpenPrivacyPolicy={() => setPrivacyOpen(true)}
           onGoToPlanner={() => {
             scrollToSection('planner');
