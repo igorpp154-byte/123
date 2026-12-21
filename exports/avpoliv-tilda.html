@@ -25634,13 +25634,12 @@ function loadInitialPlan() {
 			if (parsed && parsed.fieldSize && typeof parsed.fieldSize.width === "number" && Array.isArray(parsed.shapes)) return parsed;
 		}
 	} catch {}
-	const initialPreset = FIELD_PRESETS[0];
 	return {
 		fieldSize: {
-			width: initialPreset.fieldWidth,
-			height: initialPreset.fieldHeight
+			width: 24,
+			height: 16
 		},
-		shapes: JSON.parse(JSON.stringify(initialPreset.shapes))
+		shapes: []
 	};
 }
 function App() {

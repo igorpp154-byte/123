@@ -25,13 +25,75 @@
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function clearUploadedFiles(container) {
-    var removeBtns = container.querySelectorAll(
-      '.t-upwidget-container__data_table_actions_remove svg'
-    );
-    removeBtns.forEach(function (btn) {
-      btn.dispatchEvent(new Event('click', { bubbles: true }));
+  function normalizeRussianPhone(raw) {
+    var digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 11 && (digits.charAt(0) === '8' || digits.charAt(0) === '7')) {
+      digits = digits.slice(1);
+    }
+    if (digits.length === 10) {
+      var part =
+        '(' +
+        digits.slice(0, 3) +
+        ') ' +
+        digits.slice(3, 6) +
+        '-' +
+        digits.slice(6, 8) +
+        '-' +
+        digits.slice(8, 10);
+      return { full: '+7 ' + part, part: part, code: '+7', isRu10: true };
+    }
+    return { full: String(raw || '').trim(), part: String(raw || '').trim(), code: '', isRu10: false };
+  }
+
+  function setPhoneField(form, rawPhone) {
+    var p = normalizeRussianPhone(rawPhone);
+    var visibleMask = form.querySelector('input.t-input-phonemask[name="tildaspec-phone-part[]"]');
+    var hiddenResult = form.querySelector('input.js-phonemask-result[name="Phone"]');
+    var hiddenIso = form.querySelector('input.js-phonemask-result-iso');
+    var plainPhone = form.querySelector('input[name="Phone"]');
+
+    if (visibleMask) {
+      visibleMask.value = p.part;
+      visibleMask.dispatchEvent(new Event('input', { bubbles: true }));
+      visibleMask.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (hiddenIso && p.code) {
+      hiddenIso.value = p.code;
+    }
+    if (hiddenResult) {
+      hiddenResult.value = p.full;
+      if (!p.isRu10) {
+        hiddenResult.removeAttribute('data-tilda-rule-minlength');
+      }
+      hiddenResult.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (plainPhone) {
+      setInputValue(plainPhone, p.full);
+    }
+  }
+
+  function getVisibleErrorMessage(form) {
+    var msgs = [];
+    var items = form.querySelectorAll('.t-input-error, .js-rule-error');
+    items.forEach(function (el) {
+      var style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') return;
+      var txt = (el.textContent || '').trim();
+      if (txt && msgs.indexOf(txt) === -1) msgs.push(txt);
     });
+    if (msgs.length > 0) return msgs.join(' ');
+    var box = form.querySelector('.js-errorbox-all');
+    if (box && window.getComputedStyle(box).display !== 'none') {
+      return (box.textContent || '').trim();
+    }
+    return '';
+  }
+
+  function clearUploadedFiles(container) {
+    container
+      .querySelectorAll('.t-upwidget-container__data_table_actions_remove svg')
+      .forEach(function (btn) {
+        btn.dispatchEvent(new Event('click', { bubbles: true }));
+      });
   }
 
   function uploadFileToTildaWidget(form, file) {
@@ -79,12 +141,13 @@
       try {
         var dt = new DataTransfer();
         dt.items.add(file);
-        var dropEvent = new DragEvent('drop', {
-          bubbles: true,
-          cancelable: true,
-          dataTransfer: dt,
-        });
-        dropBtn.dispatchEvent(dropEvent);
+        dropBtn.dispatchEvent(
+          new DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: dt,
+          })
+        );
       } catch (e) {
         finish({ uploaded: false, reason: 'drop_failed' });
       }
@@ -140,18 +203,9 @@
       return;
     }
 
-    var nameInput = form.querySelector('input[name="Name"]');
-    var phoneInput = form.querySelector('input[name="Phone"]');
-    var commentsInput = form.querySelector('textarea[name="Comments"]');
-    var submitBtn = form.querySelector('.t-submit');
-
-    setInputValue(nameInput, String(payload.name || ''));
-    setInputValue(phoneInput, String(payload.phone || ''));
-    setInputValue(commentsInput, String(payload.comments || ''));
-
-    // Also mirror plain phone into hidden phone input if Tilda phone mask created one
-    var hiddenPhone = form.querySelector('input[type="hidden"][name="Phone"]');
-    if (hiddenPhone) hiddenPhone.value = String(payload.phone || '');
+    setInputValue(form.querySelector('input[name="Name"]'), String(payload.name || ''));
+    setPhoneField(form, payload.phone || '');
+    setInputValue(form.querySelector('textarea[name="Comments"]'), String(payload.comments || ''));
 
     var uploadPromise = Promise.resolve({ uploaded: false, reason: 'no_file' });
     if (payload.fileDataUrl) {
@@ -166,6 +220,10 @@
     }
 
     uploadPromise.then(function (uploadRes) {
+      // Re-apply formatted phone right before submit so mask listeners never clear/shorten it
+      setPhoneField(form, payload.phone || '');
+
+      var submitBtn = form.querySelector('.t-submit');
       if (!submitBtn) {
         reply({ ok: false, error: 'Кнопка отправки не найдена в форме Тильды.' });
         return;
@@ -191,8 +249,7 @@
       }
 
       function onError() {
-        var errBox = form.querySelector('.js-errorbox-all');
-        var msg = errBox ? errBox.textContent.trim() : '';
+        var msg = getVisibleErrorMessage(form);
         finishSubmit(
           false,
           msg || 'Тильда не приняла форму. Проверьте обязательные поля в блоке BF204N.'

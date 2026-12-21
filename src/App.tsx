@@ -9,7 +9,7 @@ import { PrivacyPolicyModal } from './components/PrivacyPolicyModal';
 import { QuoteSection } from './components/QuoteSection';
 import { VideoTutorialModal } from './components/VideoTutorialModal';
 import { LawnShape } from './types/planner';
-import { calculateSiteSummary, FIELD_PRESETS } from './utils/geometry';
+import { calculateSiteSummary } from './utils/geometry';
 
 const STORAGE_KEY = 'aquagrid_lawn_plan_v1';
 
@@ -35,13 +35,12 @@ function loadInitialPlan(): StoredPlan {
   } catch {
     // Fallback to default preset
   }
-  const initialPreset = FIELD_PRESETS[0];
   return {
     fieldSize: {
-      width: initialPreset.fieldWidth,
-      height: initialPreset.fieldHeight,
+      width: 24,
+      height: 16,
     },
-    shapes: JSON.parse(JSON.stringify(initialPreset.shapes)) as LawnShape[],
+    shapes: [],
   };
 }
 
